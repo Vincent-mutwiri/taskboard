@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0B0D" />
+    <title>Offline · Workspace</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: #0a0b0d;
+        color: #ededec;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+        text-align: center;
+        padding: 2rem;
+        padding-bottom: max(2rem, env(safe-area-inset-bottom));
+      }
+      .card {
+        max-width: 20rem;
+      }
+      .mark {
+        width: 3rem;
+        height: 3rem;
+        border-radius: 0.85rem;
+        background: linear-gradient(145deg, #3e8c82, #1b1d21);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin: 0 auto 1.1rem;
+        box-shadow: 0 0 24px rgba(62, 140, 130, 0.25);
+      }
+      h1 {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      p {
+        color: #94979e;
+        font-size: 0.875rem;
+        line-height: 1.45;
+        margin: 0.65rem auto 0;
+      }
+      button {
+        margin-top: 1.5rem;
+        background: #3e8c82;
+        color: #062420;
+        border: 0;
+        border-radius: 0.65rem;
+        padding: 0.7rem 1.25rem;
+        font-weight: 600;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="mark">W</div>
+      <h1>You’re offline</h1>
+      <p>This workspace needs a connection. Check your network and try again.</p>
+      <button type="button" onclick="location.reload()">Retry</button>
+    </div>
+  </body>
+</html>
