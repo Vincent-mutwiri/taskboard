@@ -217,14 +217,13 @@ export class ChatService {
     }
 
     async getPresenceList(): Promise<
-        Array<Pick<User, '_id' | 'name' | 'email' | 'avatarUrl'> & { online: boolean; lastSeenAt?: Date }>
+        Array<Pick<User, '_id' | 'name' | 'avatarUrl'> & { online: boolean; lastSeenAt?: Date }>
     > {
         const { isUserOnline } = await import('@/lib/realtime/hub');
         const users = await this.userRepo.findAll();
         return users.filter((u) => !u.suspended).map((u) => ({
             _id: u._id,
             name: u.name,
-            email: u.email,
             avatarUrl: u.avatarUrl,
             online: isUserOnline(u._id),
             lastSeenAt: u.lastSeenAt,

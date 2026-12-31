@@ -8,7 +8,6 @@ import { useToast } from '@/components/providers/ToastProvider';
 type PresenceUser = {
     _id: string;
     name: string;
-    email: string;
     avatarUrl?: string;
     online: boolean;
     lastSeenAt?: string;
@@ -371,7 +370,7 @@ export function ChatClient({ currentUserId }: ChatClientProps) {
         : dmConversations;
     const people = presence
         .filter(u => u._id !== currentUserId)
-        .filter(u => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+        .filter(u => !q || u.name.toLowerCase().includes(q))
         .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
 
     // People not already in an open DM thread (for "start DM" section clarity)

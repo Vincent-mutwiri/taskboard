@@ -67,7 +67,6 @@ export class PeopleService {
             user: {
                 _id: user._id,
                 name: user.name,
-                email: user.email,
                 avatarUrl: user.avatarUrl,
                 role: user.role,
                 suspended: user.suspended,

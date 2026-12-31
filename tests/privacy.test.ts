@@ -372,6 +372,17 @@ test('ids that do not exist or are malformed return 404', async () => {
 test('user records never expose emails or calendar tokens', async () => {
     await db.collection('users').updateOne({ _id: new ObjectId(alice.id) }, { $set: { googleCalendarRefreshToken: 'token-secret' } });
     for (const account of [alice, bob]) {
+        for (const path of [
+            '/api/people', `/api/people/${alice.id}`, `/api/people/${bob.id}`, '/api/chat/presence',
+            '/people', `/people/${account === alice ? bob.id : alice.id}`, '/chat',
+        ]) {
+            const { status, text } = await account.request('GET', path);
+            assert.equal(status, 200, path);
+            const other = account === alice ? bob : alice;
+            assert.ok(!text.includes(`${other.id}@example.test`), path);
+        }
+        assert.ok((await account.request('GET', '/api/chat/presence')).text.includes('Alice'));
+        assert.ok((await account.request('GET', '/api/people')).text.includes('Alice'));
         for (const path of ['/api/users', '/api/users?includeSuspended=true']) {
             const { status, body, text } = await account.request('GET', path);
             assert.equal(status, 200, path);
