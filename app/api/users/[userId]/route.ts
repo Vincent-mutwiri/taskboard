@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { UserRepository } from '@/lib/db/repositories/user.repository';
+import { toUserDisplayInfo } from '@/lib/utils/user-display';
 import { z } from 'zod';
 import { formatErrorResponse, AuthenticationError, AuthorizationError, NotFoundError, ValidationError } from '@/lib/utils/errors';
 import { validateCsrfFromRequest } from '@/lib/utils/csrf-middleware';
@@ -53,7 +54,13 @@ export async function PATCH(
             throw new NotFoundError('User');
         }
 
-        return NextResponse.json({ user: updatedUser });
+        return NextResponse.json({
+            user: {
+                ...toUserDisplayInfo(updatedUser),
+                notificationEnabled: updatedUser.notificationEnabled,
+                commentDigestMode: updatedUser.commentDigestMode,
+            },
+        });
     } catch (error) {
         console.error('Error updating user:', error);
         const { status, body } = formatErrorResponse(error);

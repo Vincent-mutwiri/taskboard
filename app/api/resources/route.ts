@@ -6,6 +6,7 @@ import { formatErrorResponse, AuthenticationError, ValidationError } from '@/lib
 import { validateCsrfFromRequest } from '@/lib/utils/csrf-middleware';
 import { parsePaginationParams, calculateSkip, createPaginationResult } from '@/lib/utils/pagination';
 import { ResourceRepository } from '@/lib/db/repositories/resource.repository';
+import { requireOwnedProject } from '@/lib/auth/ownership';
 import { GamificationService } from '@/lib/services/gamification.service';
 import { ResourceKind } from '@/lib/types/resource.types';
 
@@ -19,7 +20,7 @@ function isResourceKind(value: string): value is ResourceKind {
 
 /**
  * GET /api/resources
- * List all resources or filter by project with pagination
+ * List your own resources or filter by one of your projects with pagination
  */
 export async function GET(request: NextRequest) {
     try {
@@ -39,12 +40,13 @@ export async function GET(request: NextRequest) {
         let total = 0;
 
         if (projectId) {
+            await requireOwnedProject(projectId, session.userId);
             resources = await resourceRepository.findByProject(projectId, { skip, limit });
             const allResources = await resourceRepository.findByProject(projectId);
             total = allResources.length;
         } else {
-            resources = await resourceRepository.findAll({ skip, limit });
-            const allResources = await resourceRepository.findAll();
+            resources = await resourceRepository.findByUploader(session.userId, { skip, limit });
+            const allResources = await resourceRepository.findByUploader(session.userId);
             total = allResources.length;
         }
 

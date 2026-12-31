@@ -49,7 +49,7 @@ async function fetchProjects(): Promise<ProjectWithStats[]> {
 export function ProjectsListCached() {
     const queryClient = useQueryClient();
     
-    const { data: projects, isLoading, error } = useQuery({
+    const { data: projects, isLoading, error, dataUpdatedAt } = useQuery({
         queryKey: ['projects'],
         queryFn: fetchProjects,
         staleTime: 5 * 60 * 1000, // 5 minutes
@@ -119,5 +119,6 @@ export function ProjectsListCached() {
         );
     }
 
-    return <ProjectsView projects={projects} />;
+    // ProjectsView copies its props into state for drag and drop, so remount it on fresh data.
+    return <ProjectsView key={dataUpdatedAt} projects={projects} />;
 }

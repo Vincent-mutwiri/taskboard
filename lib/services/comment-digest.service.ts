@@ -242,12 +242,12 @@ export class CommentDigestService {
         const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
         const previousDayRange = this.previousDayRange(now);
         const [pendingItems, upcomingMeetings, projects, previousDayActivities] = await Promise.all([
-            this.itemRepository.findByAssignee(userId, {
+            this.itemRepository.findByCreator(userId, {
                 excludeDone: true,
                 limit: 8,
             }),
             this.meetingRepository.findInvolvingUserInDateRange(userId, now, in7Days),
-            this.projectRepository.findAll(),
+            this.projectRepository.findAllByOwner(userId),
             this.activityRepository.findForUserInDateRange(userId, previousDayRange.start, previousDayRange.end, {
                 limit: 12,
             }),

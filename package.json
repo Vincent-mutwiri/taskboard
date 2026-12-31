@@ -16,7 +16,8 @@
     "dev:next": "next dev",
     "build": "next build",
     "start": "NODE_ENV=production NODE_PATH= tsx server.ts",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --env-file=.env.local --test tests/privacy.test.ts"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.1",

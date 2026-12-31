@@ -204,7 +204,7 @@ export function ProjectCard({ project, onTaskDrop }: ProjectCardProps) {
                                     style={{ background: 'transparent' }}
                                     onMouseEnter={(e) => e.currentTarget.style.background = 'var(--oil-high)'}
                                     onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                                    title="Request deletion"
+                                    title="Delete project"
                                 >
                                     <span className="material-symbols-outlined text-[16px]">delete</span>
                                 </button>
@@ -245,9 +245,6 @@ export function ProjectCard({ project, onTaskDrop }: ProjectCardProps) {
                 onClose={() => setShowDeleteModal(false)}
                 projectId={project._id}
                 projectName={project.name}
-                isSubproject={!!project.parentProjectId}
-                parentProjectId={project.parentProjectId}
-                parentProjectName={project.parentProjectName}
             />
         </>
     );

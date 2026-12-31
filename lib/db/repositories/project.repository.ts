@@ -57,24 +57,40 @@ export class ProjectRepository extends BaseRepository<ProjectDocument> {
     }
 
     /**
-     * Find many projects by id (dedupe in caller if needed).
+     * Find a project only if it belongs to the given user. Malformed ids count as missing.
      */
-    async findByIds(ids: string[]): Promise<Project[]> {
+    async findOwnedById(id: string, ownerId: string): Promise<Project | null> {
+        if (!ObjectId.isValid(id)) return null;
+        const collection = await this.ensureCollection();
+        const projectDoc = await collection.findOne({
+            _id: this.toObjectId(id),
+            createdByUserId: this.toObjectId(ownerId),
+        });
+        return projectDoc ? this.documentToProject(projectDoc) : null;
+    }
+
+    /**
+     * Find many of a user's projects by id (dedupe in caller if needed).
+     */
+    async findOwnedByIds(ids: string[], ownerId: string): Promise<Project[]> {
         if (ids.length === 0) return [];
         const collection = await this.ensureCollection();
         const unique = [...new Set(ids)];
         const projectDocs = await collection
-            .find({ _id: { $in: unique.map(id => this.toObjectId(id)) } } as Filter<ProjectDocument>)
+            .find({
+                _id: { $in: unique.map(id => this.toObjectId(id)) },
+                createdByUserId: this.toObjectId(ownerId),
+            } as Filter<ProjectDocument>)
             .toArray();
         return projectDocs.map(doc => this.documentToProject(doc));
     }
 
     /**
-     * Find all projects
+     * Find all of a user's projects
      */
-    async findAll(options?: { skip?: number; limit?: number; includeArchived?: boolean }): Promise<Project[]> {
+    async findAllByOwner(ownerId: string, options?: { skip?: number; limit?: number; includeArchived?: boolean }): Promise<Project[]> {
         const collection = await this.ensureCollection();
-        const filter: any = {};
+        const filter: any = { createdByUserId: this.toObjectId(ownerId) };
         if (!options?.includeArchived) {
             filter.archived = { $ne: true };
         }
@@ -166,12 +182,20 @@ export class ProjectRepository extends BaseRepository<ProjectDocument> {
     }
 
     /**
-     * Find subprojects of a parent project
+     * Find a user's subprojects of a parent project
      */
-    async findSubprojects(parentProjectId: string): Promise<Project[]> {
+    async findSubprojects(
+        parentProjectId: string,
+        ownerId: string,
+        options?: { includeArchived?: boolean }
+    ): Promise<Project[]> {
         const collection = await this.ensureCollection();
         const projectDocs = await collection
-            .find({ parentProjectId: this.toObjectId(parentProjectId), archived: { $ne: true } } as any)
+            .find({
+                parentProjectId: this.toObjectId(parentProjectId),
+                createdByUserId: this.toObjectId(ownerId),
+                ...(options?.includeArchived ? {} : { archived: { $ne: true } }),
+            } as any)
             .sort({ createdAt: -1 })
             .toArray();
         return projectDocs.map(doc => this.documentToProject(doc));
@@ -190,30 +214,10 @@ export class ProjectRepository extends BaseRepository<ProjectDocument> {
         return projectDocs.map(doc => doc._id.toString());
     }
 
-    /**
-     * Find root projects (projects without a parent)
-     */
-    async findRootProjects(options?: { skip?: number; limit?: number }): Promise<Project[]> {
-        const collection = await this.ensureCollection();
-        let query = collection
-            .find({ parentProjectId: { $exists: false }, archived: { $ne: true } } as any)
-            .sort({ createdAt: -1 });
-
-        if (options?.skip) {
-            query = query.skip(options.skip);
-        }
-        if (options?.limit) {
-            query = query.limit(options.limit);
-        }
-
-        const projectDocs = await query.toArray();
-        return projectDocs.map(doc => this.documentToProject(doc));
-    }
-
-    async findArchivedProjects(): Promise<Project[]> {
+    async findArchivedByOwner(ownerId: string): Promise<Project[]> {
         const collection = await this.ensureCollection();
         const projectDocs = await collection
-            .find({ archived: true } as any)
+            .find({ archived: true, createdByUserId: this.toObjectId(ownerId) } as any)
             .sort({ archivedAt: -1 })
             .toArray();
         return projectDocs.map(doc => this.documentToProject(doc));

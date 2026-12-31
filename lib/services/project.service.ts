@@ -1,16 +1,23 @@
 import { ProjectRepository } from '../db/repositories/project.repository';
 import { ItemRepository } from '../db/repositories/item.repository';
 import { Project, ProjectWithStats, CreateProjectInput, UpdateProjectInput } from '../types/project.types';
+import { CommentRepository } from '../db/repositories/comment.repository';
+import { ResourceRepository } from '../db/repositories/resource.repository';
 import { ActivityService } from './activity.service';
+import { requireOwnedProject } from '../auth/ownership';
 
 export class ProjectService {
     private projectRepository: ProjectRepository;
     private itemRepository: ItemRepository;
+    private commentRepository: CommentRepository;
+    private resourceRepository: ResourceRepository;
     private activityService: ActivityService;
 
     constructor() {
         this.projectRepository = new ProjectRepository();
         this.itemRepository = new ItemRepository();
+        this.commentRepository = new CommentRepository();
+        this.resourceRepository = new ResourceRepository();
         this.activityService = new ActivityService();
     }
 
@@ -20,20 +27,19 @@ export class ProjectService {
     async createProject(input: CreateProjectInput, createdByUserId: string): Promise<Project> {
         // Prevent nested subprojects (max 2 levels: parent → subproject)
         if (input.parentProjectId) {
-            const parentProject = await this.projectRepository.findById(input.parentProjectId);
-            if (parentProject?.parentProjectId) {
+            const parentProject = await requireOwnedProject(input.parentProjectId, createdByUserId);
+            if (parentProject.parentProjectId) {
                 throw new Error('Cannot create subproject within a subproject. Maximum nesting level is 2.');
             }
         }
 
         const project = await this.projectRepository.create(input, createdByUserId);
         try {
-            const audienceUserIds = await this.activityService.audienceAllUserIds();
             const isSubproject = !!input.parentProjectId;
             await this.activityService.record({
                 type: 'project_created',
                 actorUserId: createdByUserId,
-                audienceUserIds,
+                audienceUserIds: [createdByUserId],
                 projectId: project._id,
                 title: isSubproject ? `New subproject: ${project.name}` : `New project: ${project.name}`,
             });
@@ -47,14 +53,18 @@ export class ProjectService {
      * Update an existing project
      */
     async updateProject(projectId: string, input: UpdateProjectInput, actorUserId: string): Promise<Project | null> {
+        await requireOwnedProject(projectId, actorUserId);
+        if (input.parentProjectId) {
+            await requireOwnedProject(input.parentProjectId, actorUserId);
+        }
+
         const updated = await this.projectRepository.update(projectId, input);
         if (updated) {
             try {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'project_updated',
-                    actorUserId: actorUserId,
-                    audienceUserIds,
+                    actorUserId,
+                    audienceUserIds: [actorUserId],
                     projectId: updated._id,
                     title: `Project updated: ${updated.name}`,
                 });
@@ -66,18 +76,21 @@ export class ProjectService {
     }
 
     /**
-     * Delete a project
+     * Permanently delete a project with its subprojects, tasks and comments
      */
     async deleteProject(projectId: string, actorUserId: string): Promise<boolean> {
-        const project = await this.projectRepository.findById(projectId);
-        const ok = await this.projectRepository.delete(projectId);
-        if (ok && project) {
+        const project = await requireOwnedProject(projectId, actorUserId);
+        const subprojects = await this.projectRepository.findSubprojects(projectId, actorUserId, { includeArchived: true });
+        for (const subproject of subprojects) {
+            await this.deleteProjectContents(subproject._id);
+        }
+        const ok = await this.deleteProjectContents(projectId);
+        if (ok) {
             try {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'project_deleted',
                     actorUserId,
-                    audienceUserIds,
+                    audienceUserIds: [actorUserId],
                     projectId,
                     title: `Project deleted: ${project.name}`,
                 });
@@ -88,36 +101,51 @@ export class ProjectService {
         return ok;
     }
 
-    /**
-     * Get project by ID
-     */
-    async getProjectById(projectId: string): Promise<Project | null> {
-        return await this.projectRepository.findById(projectId);
+    /** The project goes last, so a failure part-way leaves it in place and the delete can be retried. */
+    private async deleteProjectContents(projectId: string): Promise<boolean> {
+        const itemIds = await this.itemRepository.deleteByProject(projectId);
+        await this.commentRepository.deleteByItems(itemIds);
+
+        for (const resource of await this.resourceRepository.findByProject(projectId)) {
+            const projectIds = resource.projectIds.filter(id => id !== projectId);
+            if (projectIds.length > 0) {
+                await this.resourceRepository.update(resource._id, { projectId: projectIds[0], projectIds });
+            } else {
+                await this.resourceRepository.delete(resource._id);
+            }
+        }
+
+        return this.projectRepository.delete(projectId);
     }
 
     /**
-     * Get all projects
+     * Get one of the user's projects by ID
      */
-    async getAllProjects(): Promise<Project[]> {
-        return await this.projectRepository.findAll();
+    async getProjectById(projectId: string, userId: string): Promise<Project | null> {
+        return await this.projectRepository.findOwnedById(projectId, userId);
     }
 
-    async getArchivedProjects(): Promise<Project[]> {
-        return await this.projectRepository.findArchivedProjects();
+    /**
+     * Get all of the user's projects
+     */
+    async getAllProjects(userId: string): Promise<Project[]> {
+        return await this.projectRepository.findAllByOwner(userId);
+    }
+
+    async getArchivedProjects(userId: string): Promise<Project[]> {
+        return await this.projectRepository.findArchivedByOwner(userId);
     }
 
     async archiveProject(projectId: string, userId: string): Promise<Project | null> {
-        const project = await this.projectRepository.findById(projectId);
-        if (!project) return null;
+        await requireOwnedProject(projectId, userId);
 
         const archived = await this.projectRepository.archive(projectId, userId);
         if (archived) {
             try {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'project_archived',
                     actorUserId: userId,
-                    audienceUserIds,
+                    audienceUserIds: [userId],
                     projectId: archived._id,
                     title: `Project archived: ${archived.name}`,
                 });
@@ -129,17 +157,15 @@ export class ProjectService {
     }
 
     async unarchiveProject(projectId: string, userId: string): Promise<Project | null> {
-        const project = await this.projectRepository.findById(projectId);
-        if (!project) return null;
+        await requireOwnedProject(projectId, userId);
 
         const unarchived = await this.projectRepository.unarchive(projectId);
         if (unarchived) {
             try {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'project_restored',
                     actorUserId: userId,
-                    audienceUserIds,
+                    audienceUserIds: [userId],
                     projectId: unarchived._id,
                     title: `Project restored: ${unarchived.name}`,
                 });
@@ -153,8 +179,8 @@ export class ProjectService {
     /**
      * Get project with statistics (task/bug counts)
      */
-    async getProjectWithStats(projectId: string): Promise<ProjectWithStats | null> {
-        const project = await this.projectRepository.findById(projectId);
+    async getProjectWithStats(projectId: string, userId: string): Promise<ProjectWithStats | null> {
+        const project = await this.projectRepository.findOwnedById(projectId, userId);
 
         if (!project) {
             return null;
@@ -162,24 +188,30 @@ export class ProjectService {
 
         const [openTasksCount, totalTasksCount, completedTasksCount, openBugsCount, totalBugsCount, backlogCount] = await Promise.all([
             this.itemRepository.countByProject(projectId, {
+                createdBy: userId,
                 type: 'task',
                 excludeDone: true,
             }),
             this.itemRepository.countByProject(projectId, {
+                createdBy: userId,
                 type: 'task',
             }),
             this.itemRepository.countByProject(projectId, {
+                createdBy: userId,
                 type: 'task',
                 status: 'done',
             }),
             this.itemRepository.countByProject(projectId, {
+                createdBy: userId,
                 type: 'bug',
                 excludeDone: true,
             }),
             this.itemRepository.countByProject(projectId, {
+                createdBy: userId,
                 type: 'bug',
             }),
             this.itemRepository.countByProject(projectId, {
+                createdBy: userId,
                 status: 'backlog',
             }),
         ]);
@@ -196,10 +228,10 @@ export class ProjectService {
     }
 
     /**
-     * Get all projects with statistics
+     * Get all of the user's projects with statistics
      */
-    async getAllProjectsWithStats(): Promise<ProjectWithStats[]> {
-        const projects = await this.projectRepository.findAll();
+    async getAllProjectsWithStats(userId: string): Promise<ProjectWithStats[]> {
+        const projects = await this.projectRepository.findAllByOwner(userId);
         const projectsById = new Map(projects.map(project => [project._id, project]));
         const projectIds = projects.map(project => project._id);
         const directSubprojectIdsByParentId = projects.reduce((map, project) => {
@@ -223,27 +255,33 @@ export class ProjectService {
             taskStatusByProject,
         ] = await Promise.all([
             this.itemRepository.countByProjectsGrouped(projectIds, {
+                createdBy: userId,
                 type: 'task',
                 excludeDone: true,
             }),
             this.itemRepository.countByProjectsGrouped(projectIds, {
+                createdBy: userId,
                 type: 'task',
             }),
             this.itemRepository.countByProjectsGrouped(projectIds, {
+                createdBy: userId,
                 type: 'task',
                 status: 'done',
             }),
             this.itemRepository.countByProjectsGrouped(projectIds, {
+                createdBy: userId,
                 type: 'bug',
                 excludeDone: true,
             }),
             this.itemRepository.countByProjectsGrouped(projectIds, {
+                createdBy: userId,
                 type: 'bug',
             }),
             this.itemRepository.countByProjectsGrouped(projectIds, {
+                createdBy: userId,
                 status: 'backlog',
             }),
-            this.itemRepository.countTasksByStatusGrouped(projectIds),
+            this.itemRepository.countTasksByStatusGrouped(projectIds, userId),
         ]);
 
         const readCount = (counts: Map<string, number>, projectId: string): number => counts.get(projectId) ?? 0;
@@ -300,6 +338,8 @@ export class ProjectService {
      * Move project to a new parent (or make it root)
      */
     async moveProject(projectId: string, newParentId: string | null, actorUserId: string): Promise<Project | null> {
+        await requireOwnedProject(projectId, actorUserId);
+
         // Prevent circular references
         if (newParentId && projectId === newParentId) {
             throw new Error('Cannot move project to itself');
@@ -307,11 +347,8 @@ export class ProjectService {
 
         // Check if newParentId would create a circular reference or nested subprojects
         if (newParentId) {
-            const parent = await this.projectRepository.findById(newParentId);
-            if (!parent) {
-                throw new Error('Parent project not found');
-            }
-            
+            const parent = await requireOwnedProject(newParentId, actorUserId);
+
             // Prevent nested subprojects (max 2 levels)
             if (parent.parentProjectId) {
                 throw new Error('Cannot move project to a subproject. Maximum nesting level is 2.');
@@ -335,11 +372,10 @@ export class ProjectService {
 
         if (updated) {
             try {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'project_updated',
                     actorUserId,
-                    audienceUserIds,
+                    audienceUserIds: [actorUserId],
                     projectId: updated._id,
                     title: `Project moved: ${updated.name}`,
                 });
@@ -352,24 +388,10 @@ export class ProjectService {
     }
 
     /**
-     * Get subprojects of a parent project
-     */
-    async getSubprojects(parentProjectId: string): Promise<Project[]> {
-        return await this.projectRepository.findSubprojects(parentProjectId);
-    }
-
-    /**
      * Get subprojects with statistics for project detail cards.
      */
-    async getSubprojectsWithStats(parentProjectId: string): Promise<ProjectWithStats[]> {
-        const projectsWithStats = await this.getAllProjectsWithStats();
+    async getSubprojectsWithStats(parentProjectId: string, userId: string): Promise<ProjectWithStats[]> {
+        const projectsWithStats = await this.getAllProjectsWithStats(userId);
         return projectsWithStats.filter(project => project.parentProjectId === parentProjectId);
-    }
-
-    /**
-     * Get root projects (projects without a parent)
-     */
-    async getRootProjects(): Promise<Project[]> {
-        return await this.projectRepository.findRootProjects();
     }
 }

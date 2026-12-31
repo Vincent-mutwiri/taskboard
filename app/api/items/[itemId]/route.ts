@@ -24,7 +24,7 @@ export async function GET(
         }
 
         const { itemId } = await params;
-        const item = await itemService.getItemById(itemId);
+        const item = await itemService.getItemById(itemId, session.userId);
 
         if (!item) {
             throw new NotFoundError('Item');
@@ -106,7 +106,7 @@ export async function PATCH(
             }
 
             // Refresh item to get updated images
-            const updatedItem = await itemService.getItemById(itemId);
+            const updatedItem = await itemService.getItemById(itemId, session.userId);
             if (updatedItem) {
                 return NextResponse.json({ item: updatedItem });
             }

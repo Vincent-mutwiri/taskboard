@@ -46,7 +46,7 @@ export async function PATCH(
         const updated = await roadmapRepository.updateTask(roadmapId, taskId, updates);
         if (!updated) throw new NotFoundError('Roadmap task');
 
-        const linkedItems = await itemRepository.findByRoadmap(roadmapId);
+        const linkedItems = await itemRepository.findByRoadmap(roadmapId, session.userId);
         const progressStats = getRoadmapProgressStats(updated, linkedItems);
 
         return NextResponse.json({ roadmap: updated, progressStats });

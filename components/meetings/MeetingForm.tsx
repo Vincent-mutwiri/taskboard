@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { Meeting } from '@/lib/types/meeting.types';
 import { Project } from '@/lib/types/project.types';
-import { User } from '@/lib/types/user.types';
+import { UserDisplayInfo } from '@/lib/types/user.types';
 import { useToast } from '@/components/providers/ToastProvider';
 import { notifyGamificationChanged } from '@/lib/utils/gamification-client';
 
@@ -32,7 +32,7 @@ export function MeetingForm({ initialData, onSuccess, onCancel }: MeetingFormPro
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [calendarReconnectRequired, setCalendarReconnectRequired] = useState(false);
     const [projects, setProjects] = useState<Project[]>([]);
-    const [users, setUsers] = useState<User[]>([]);
+    const [users, setUsers] = useState<UserDisplayInfo[]>([]);
     const [extraEmailInput, setExtraEmailInput] = useState('');
 
     const [formData, setFormData] = useState({

@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { notifyGamificationChanged } from '@/lib/utils/gamification-client';
-import { User } from '@/lib/types/user.types';
 
 export interface TaskCreationProject {
     _id: string;
@@ -27,10 +26,8 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
     const [projectId, setProjectId] = useState('');
     const [selectedParentId, setSelectedParentId] = useState('');
     const [selectedSubprojectId, setSelectedSubprojectId] = useState('');
-    const [assigneeId, setAssigneeId] = useState(userId);
     const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
     const [dueDate, setDueDate] = useState('');
-    const [users, setUsers] = useState<User[]>([]);
     const [submitting, setSubmitting] = useState(false);
 
     const projectMap = useMemo(
@@ -66,20 +63,6 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
             setSelectedParentId(firstParent._id);
             setSelectedSubprojectId('');
         }
-
-        // Fetch users
-        const fetchUsers = async () => {
-            try {
-                const res = await fetch('/api/users');
-                if (res.ok) {
-                    const data = await res.json();
-                    setUsers(data.users || []);
-                }
-            } catch (error) {
-                console.error('Error fetching users:', error);
-            }
-        };
-        void fetchUsers();
     }, [isOpen, parentProjects]);
 
     const handleParentProjectChange = (parentId: string) => {
@@ -115,7 +98,7 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
                 status: 'todo',
                 priority,
                 projectId: pid,
-                assigneeId: assigneeId || undefined,
+                assigneeId: userId,
                 tags: [],
             };
             if (dueDate) {
@@ -371,31 +354,8 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
                             </div>
                         </div>
 
-                        {/* Assign To and Priority */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-[13px] font-medium" style={{ color: 'var(--g-on-surface)' }}>
-                                    Assign To
-                                </label>
-                                <select
-                                    value={assigneeId}
-                                    onChange={(e) => setAssigneeId(e.target.value)}
-                                    className="px-3 py-2.5 rounded-lg text-[14px] w-full"
-                                    style={{
-                                        background: 'var(--oil-low)',
-                                        border: '1px solid var(--gb-1)',
-                                        color: 'var(--g-on-surface)',
-                                    }}
-                                >
-                                    <option value="">Unassigned</option>
-                                    {users.map((user) => (
-                                        <option key={user._id} value={user._id}>
-                                            {user._id === userId ? 'Me' : user.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
+                        {/* Priority */}
+                        <div className="grid grid-cols-1 gap-3">
                             <div className="flex flex-col gap-1.5">
                                 <label className="text-[13px] font-medium" style={{ color: 'var(--g-on-surface)' }}>
                                     Priority

@@ -70,6 +70,12 @@ export class CommentRepository extends BaseRepository<CommentDocument> {
         return result.deletedCount > 0;
     }
 
+    async deleteByItems(itemIds: string[]): Promise<void> {
+        if (itemIds.length === 0) return;
+        const collection = await this.ensureCollection();
+        await collection.deleteMany({ itemId: { $in: itemIds.map(id => this.toObjectId(id)) } } as any);
+    }
+
     async createIndexes(): Promise<void> {
         const collection = await this.ensureCollection();
         await collection.createIndex({ itemId: 1, createdAt: 1 });

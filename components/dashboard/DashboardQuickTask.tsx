@@ -6,7 +6,6 @@ import { Plus } from 'lucide-react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { notifyGamificationChanged } from '@/lib/utils/gamification-client';
-import { User } from '@/lib/types/user.types';
 
 export interface DashboardQuickTaskProject {
     _id: string;
@@ -27,9 +26,7 @@ export function DashboardQuickTask({ userId, projects, projectList, onCreated }:
     const [projectId, setProjectId] = useState('');
     const [selectedParentId, setSelectedParentId] = useState('');
     const [selectedSubprojectId, setSelectedSubprojectId] = useState('');
-    const [assigneeId, setAssigneeId] = useState(userId);
     const [dueDate, setDueDate] = useState('');
-    const [users, setUsers] = useState<User[]>([]);
     const [submitting, setSubmitting] = useState(false);
 
     const projectMap = useMemo(
@@ -78,21 +75,6 @@ export function DashboardQuickTask({ userId, projects, projectList, onCreated }:
         setSelectedSubprojectId('');
     }, [parentProjects, projectId, projectMap]);
 
-    useEffect(() => {
-        const fetchUsers = async () => {
-            try {
-                const res = await fetch('/api/users');
-                if (res.ok) {
-                    const data = await res.json();
-                    setUsers(data.users || []);
-                }
-            } catch (error) {
-                console.error('Error fetching users:', error);
-            }
-        };
-        void fetchUsers();
-    }, []);
-
     const handleParentProjectChange = (parentId: string) => {
         setSelectedParentId(parentId);
         setSelectedSubprojectId('');
@@ -127,7 +109,7 @@ export function DashboardQuickTask({ userId, projects, projectList, onCreated }:
                     status: 'todo',
                     priority: 'medium',
                     projectId: pid,
-                    assigneeId: assigneeId || undefined,
+                    assigneeId: userId,
                     tags: [],
                 };
                 if (dueDate) {
@@ -163,7 +145,7 @@ export function DashboardQuickTask({ userId, projects, projectList, onCreated }:
                 setSubmitting(false);
             }
         },
-        [title, projectId, projects, dueDate, assigneeId, parentProjects, toast, onCreated]
+        [title, projectId, projects, dueDate, userId, parentProjects, toast, onCreated]
     );
 
     if (sortedProjects.length === 0 || projectList.length === 0) {
@@ -240,24 +222,8 @@ export function DashboardQuickTask({ userId, projects, projectList, onCreated }:
                 )}
             </div>
 
-            {/* Second Row: Assign to, Due date, Add task button */}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end">
-                <div className="flex flex-col gap-1">
-                    <label className="text-[10.5px]" style={{ color: 'var(--g-outline)' }}>Assign to</label>
-                    <select
-                        value={assigneeId}
-                        onChange={(e) => setAssigneeId(e.target.value)}
-                        className="px-2.5 py-[7px] rounded-[7px] text-[12.5px] w-full"
-                        style={{ background: 'var(--oil-lowest)', border: '1px solid var(--gb-1)', color: 'var(--g-on-surface)' }}
-                    >
-                        <option value="">Unassigned</option>
-                        {users.map((user) => (
-                            <option key={user._id} value={user._id}>
-                                {user._id === userId ? 'Me' : user.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+            {/* Second Row: Due date, Add task button */}
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
                 <div className="flex flex-col gap-1">
                     <label className="text-[10.5px]" style={{ color: 'var(--g-outline)' }}>Due date</label>
                     <input

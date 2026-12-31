@@ -19,8 +19,8 @@ export default async function ResourcesPage() {
     const userRepository = new UserRepository();
 
     const [resources, projects, users] = await Promise.all([
-        resourceService.getAllResources(),
-        projectService.getAllProjects(),
+        resourceService.getAllResources(session.userId),
+        projectService.getAllProjects(session.userId),
         userRepository.findAll(),
     ]);
 

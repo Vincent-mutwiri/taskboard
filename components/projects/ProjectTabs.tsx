@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { Item, ItemType, ItemStatus } from '@/lib/types/item.types';
 import { Project } from '@/lib/types/project.types';
-import { User } from '@/lib/types/user.types';
+import { UserDisplayInfo } from '@/lib/types/user.types';
 import { ItemCard } from '@/components/items/ItemCard';
 import { ItemForm } from '@/components/items/ItemForm';
 import { ItemDetailModal } from '@/components/items/ItemDetailModal';
@@ -191,7 +191,7 @@ export function ProjectTabs({ projectId, currentUserId }: ProjectTabsProps) {
     const [items, setItems] = useState<Item[]>([]);
     const [projectItems, setProjectItems] = useState<Item[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
-    const [users, setUsers] = useState<User[]>([]);
+    const [users, setUsers] = useState<UserDisplayInfo[]>([]);
     const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
     const [isLoading, setIsLoading] = useState(true);
 
@@ -287,7 +287,7 @@ export function ProjectTabs({ projectId, currentUserId }: ProjectTabsProps) {
         
         fetch('/api/users?includeSuspended=true')
             .then(r => r.json())
-            .then((d: { users?: User[] }) => {
+            .then((d: { users?: UserDisplayInfo[] }) => {
                 setUsers(d.users ?? []);
             })
             .catch(console.error);

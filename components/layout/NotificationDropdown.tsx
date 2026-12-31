@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import type { Activity } from '@/lib/types/activity.types';
-import type { User } from '@/lib/types/user.types';
+import type { UserDisplayInfo } from '@/lib/types/user.types';
 
 interface NotificationDropdownProps {
     total: number;
@@ -19,7 +19,7 @@ interface ApiResponse {
 export function NotificationDropdown({ total }: NotificationDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [activities, setActivities] = useState<Activity[]>([]);
-    const [users, setUsers] = useState<Record<string, Pick<User, 'name' | 'avatarUrl' | 'suspended'>>>({});
+    const [users, setUsers] = useState<Record<string, Pick<UserDisplayInfo, 'name' | 'avatarUrl' | 'suspended'>>>({});
     const [lastReadActivityAt, setLastReadActivityAt] = useState<Date | null>(null);
     const [loading, setLoading] = useState(false);
     const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
@@ -29,8 +29,8 @@ export function NotificationDropdown({ total }: NotificationDropdownProps) {
     useEffect(() => {
         fetch('/api/users?includeSuspended=true', { credentials: 'same-origin' })
             .then(r => r.json())
-            .then((d: { users?: User[] }) => {
-                const map: Record<string, Pick<User, 'name' | 'avatarUrl' | 'suspended'>> = {};
+            .then((d: { users?: UserDisplayInfo[] }) => {
+                const map: Record<string, Pick<UserDisplayInfo, 'name' | 'avatarUrl' | 'suspended'>> = {};
                 (d.users ?? []).forEach(u => {
                     map[u._id] = { name: u.name, avatarUrl: u.avatarUrl, suspended: u.suspended };
                 });

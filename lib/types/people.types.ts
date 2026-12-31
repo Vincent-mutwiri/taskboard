@@ -3,7 +3,7 @@ import type { Item } from './item.types';
 import type { User, UserRole } from './user.types';
 
 export interface PersonStats {
-    user: Pick<User, '_id' | 'name' | 'email' | 'avatarUrl' | 'role' | 'suspended' | 'createdAt'>;
+    user: Pick<User, '_id' | 'name' | 'avatarUrl' | 'role' | 'suspended' | 'createdAt'>;
     tasksCreated: number;
     tasksAssigned: number;
     tasksCompleted: number;
