@@ -5,7 +5,7 @@ export interface User {
     name: string;
     email: string;
     avatarUrl?: string;
-    googleId: string;
+    googleId?: string;
     role: UserRole;
     invitedByUserId?: string;
     invitationId?: string;
@@ -33,7 +33,7 @@ export type UserDisplayInfo = Pick<User, '_id' | 'name' | 'avatarUrl' | 'suspend
 export interface CreateUserInput {
     name: string;
     email: string;
-    googleId: string;
+    googleId?: string;
     avatarUrl?: string;
     role?: UserRole;
     invitedByUserId?: string;

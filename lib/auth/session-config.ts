@@ -11,6 +11,6 @@ export const sessionOptions: SessionOptions = {
         secure: process.env.NODE_ENV === 'production',
         httpOnly: true,
         maxAge: 60 * 60 * 24 * 7,
-        sameSite: 'none', // allow credentialed cross-origin calls (e.g. bug reporter)
+        sameSite: 'lax',
     },
 };
