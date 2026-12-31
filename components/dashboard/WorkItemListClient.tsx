@@ -21,10 +21,7 @@ interface WorkItemListClientProps {
     projectList: DashboardQuickTaskProject[];
     users: Record<string, MemberInfo>;
     openItemId?: string;
-    initialTab?: 'mine' | 'assigned' | 'team';
 }
-
-type ViewTab = 'mine' | 'assigned' | 'team';
 
 const ITEMS_PAGE_SIZE = 50;
 /** Below xl the list isn't a scroll box, so long lists are collapsed to keep the rest of the dashboard reachable. */
@@ -80,10 +77,9 @@ const STATUS_LABELS: Record<ItemStatus, string> = {
     done: 'Done',
 };
 
-export function WorkItemListClient({ userId, projects, projectList, users, openItemId, initialTab = 'mine' }: WorkItemListClientProps) {
+export function WorkItemListClient({ userId, projects, projectList, users, openItemId }: WorkItemListClientProps) {
     const router = useRouter();
     const toast = useToast();
-    const [activeTab, setActiveTab] = useState<ViewTab>(initialTab);
     const [showAll, setShowAll] = useState(false);
     const [items, setItems] = useState<Item[]>([]);
     const [loading, setLoading] = useState(true);
@@ -105,7 +101,6 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
     const [debouncedQ, setDebouncedQ] = useState('');
     const [status, setStatus] = useState<ItemStatus | ''>('');
     const [priority, setPriority] = useState<ItemPriority | ''>('');
-    const [memberFilter, setMemberFilter] = useState<string>('');
 
     // Quick add toggle
     const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -115,8 +110,7 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
         return () => window.clearTimeout(t);
     }, [q]);
 
-    useEffect(() => { setMemberFilter(''); }, [activeTab]);
-    useEffect(() => { setPage(1); }, [activeTab, debouncedQ, status, priority, memberFilter]);
+    useEffect(() => { setPage(1); }, [debouncedQ, status, priority]);
 
     const loadItems = useCallback(async () => {
         setLoading(true);
@@ -125,14 +119,6 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                 page: String(page),
                 limit: String(ITEMS_PAGE_SIZE),
             });
-
-            if (activeTab === 'mine' || activeTab === 'assigned') {
-                params.set('assigneeId', userId);
-                if (activeTab === 'assigned') params.set('assignedByOthers', 'true');
-            } else {
-                params.set('all', 'true');
-                if (memberFilter) params.set('assigneeId', memberFilter);
-            }
 
             if (debouncedQ) params.set('q', debouncedQ);
             if (status) params.set('status', status);
@@ -149,7 +135,7 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
         } finally {
             setLoading(false);
         }
-    }, [activeTab, userId, memberFilter, debouncedQ, status, priority, page, toast]);
+    }, [debouncedQ, status, priority, page, toast]);
 
     useEffect(() => { void loadItems(); }, [loadItems]);
 
@@ -195,8 +181,8 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
 
     const handleItemClick = useCallback((item: Item) => {
         setSelectedItem(item);
-        router.push(`/dashboard?itemId=${encodeURIComponent(item._id)}&tab=${activeTab}`, { scroll: false });
-    }, [router, activeTab]);
+        router.push(`/dashboard?itemId=${encodeURIComponent(item._id)}`, { scroll: false });
+    }, [router]);
 
     const handleItemClose = useCallback(() => {
         setSelectedItem(null);
@@ -217,12 +203,6 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
             void loadItems();
         }
     }, [selectedItem, router, loadItems]);
-
-    const handleTabChange = (tab: ViewTab) => {
-        setActiveTab(tab);
-        setShowAll(false);
-        router.push(`/dashboard?tab=${tab}`, { scroll: false });
-    };
 
     const handleQuickStatusChange = async (itemId: string, newStatus: ItemStatus, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -295,28 +275,8 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                 <div className="min-w-0">
                     <div className="text-[14.5px] font-semibold text-primary mb-0.5">Work items</div>
                     <div className="text-xs" style={{ color: 'var(--g-outline)' }}>
-                        {activeTab === 'mine' ? 'Everything on your plate' : activeTab === 'assigned' ? 'Assigned to you by teammates' : 'Everyone on the team'}
+                        Everything on your plate
                     </div>
-                </div>
-                {/* Tabs */}
-                <div className="tabs-mobile flex w-full gap-0.5 overflow-x-auto p-[3px] rounded-lg sm:w-auto sm:shrink-0" style={{ background: 'var(--oil-lowest)' }}>
-                    {(['mine', 'assigned', 'team'] as const).map((tab) => {
-                        const labels = { mine: 'My tasks', assigned: 'Assigned', team: 'Team tasks' };
-                        const isActive = activeTab === tab;
-                        return (
-                            <button
-                                key={tab}
-                                onClick={() => handleTabChange(tab)}
-                                className="shrink-0 px-3 py-1.5 rounded-md text-[12.5px] font-medium transition-all whitespace-nowrap"
-                                style={{
-                                    background: isActive ? 'var(--oil-low)' : 'transparent',
-                                    color: isActive ? 'var(--g-on-surface)' : 'var(--g-on-surface-variant)',
-                                }}
-                            >
-                                {labels[tab]}
-                            </button>
-                        );
-                    })}
                 </div>
             </div>
 
@@ -416,7 +376,7 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                     </div>
                 ) : items.length === 0 ? (
                     <p className="py-12 text-center text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
-                        No work items found. {activeTab === 'mine' ? 'Create your first task above.' : 'Adjust your filters.'}
+                        No work items found. {debouncedQ || status || priority ? 'Adjust your filters.' : 'Create your first task above.'}
                     </p>
                 ) : (
                     <>

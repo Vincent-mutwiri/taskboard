@@ -11,7 +11,7 @@ export default async function ArchivedProjectsPage() {
     }
 
     const projectService = new ProjectService();
-    const archivedProjects = await projectService.getArchivedProjects();
+    const archivedProjects = await projectService.getArchivedProjects(session.userId);
 
     return (
         <div>

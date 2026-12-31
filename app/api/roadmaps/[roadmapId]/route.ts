@@ -38,7 +38,7 @@ export async function GET(
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        const linkedItems = await itemRepository.findByRoadmap(roadmapId);
+        const linkedItems = await itemRepository.findByRoadmap(roadmapId, session.userId);
         const progressStats = getRoadmapProgressStats(roadmap, linkedItems);
 
         return NextResponse.json({ roadmap, progressStats, linkedItems });
@@ -112,12 +112,7 @@ export async function DELETE(
         }
 
         // Cascade-null: clear roadmap references on all linked work items
-        const linkedItems = await itemRepository.findByRoadmap(roadmapId);
-        await Promise.all(
-            linkedItems.map(item =>
-                itemRepository.update(item._id, { roadmapId: undefined, roadmapTaskId: undefined })
-            )
-        );
+        await itemRepository.unlinkRoadmap(roadmapId);
 
         const deleted = await roadmapRepository.delete(roadmapId);
         if (!deleted) return NextResponse.json({ error: 'Delete failed' }, { status: 500 });

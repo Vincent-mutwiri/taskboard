@@ -21,8 +21,8 @@ export async function GET(
         if (!session.isAuthenticated) throw new AuthenticationError();
 
         const { userId } = await context.params;
-        if (session.role === 'pending' && session.userId !== userId) {
-            throw new AuthorizationError('Pending users can only view their own items');
+        if (session.userId !== userId) {
+            throw new AuthorizationError('You can only view your own items');
         }
 
         const params = request.nextUrl.searchParams;

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { DeletionRequestService } from '@/lib/services/deletion-request.service';
-import { CreateDeletionRequestSchema } from '@/lib/schemas/deletion-request.schema';
 import { AuthenticationError, AuthorizationError, formatErrorResponse } from '@/lib/utils/errors';
-import { validateCsrfFromRequest } from '@/lib/utils/csrf-middleware';
 
 export async function GET(request: NextRequest) {
     try {
@@ -28,27 +26,15 @@ export async function GET(request: NextRequest) {
     }
 }
 
-export async function POST(request: NextRequest) {
-    try {
-        const session = await getSession();
-        if (!session.isAuthenticated) throw new AuthenticationError();
-        if (session.role === 'pending') throw new AuthorizationError('Pending users cannot request deletions');
-
-        await validateCsrfFromRequest(request);
-
-        const body = await request.json();
-        const input = CreateDeletionRequestSchema.parse(body);
-
-        const service = new DeletionRequestService();
-        const result = await service.createDeletionRequest({
-            ...input,
-            requestedByUserId: session.userId,
-        });
-
-        return NextResponse.json(result, { status: 201 });
-    } catch (error) {
-        console.error('Error creating deletion request:', error);
-        const { status, body } = formatErrorResponse(error);
-        return NextResponse.json(body, { status });
-    }
+/**
+ * POST /api/deletion-requests
+ *
+ * @deprecated Owners delete their own projects with DELETE /api/projects/[projectId].
+ * Kept only to return a clear 410 Gone, so nobody can delete another user's project.
+ */
+export function POST() {
+    return NextResponse.json(
+        { error: { message: 'Deletion requests are no longer used. Delete your own project directly.' } },
+        { status: 410 },
+    );
 }

@@ -64,7 +64,6 @@ export async function GET(
         const phaseId = searchParams.get('phaseId');
         const milestoneId = searchParams.get('milestoneId');
         const roadmapTaskId = searchParams.get('roadmapTaskId');
-        const projectId = searchParams.get('projectId') ?? undefined;
 
         if (!phaseId || !milestoneId || !roadmapTaskId) {
             return NextResponse.json(
@@ -78,7 +77,7 @@ export async function GET(
             return NextResponse.json({ error: 'Roadmap task not found' }, { status: 404 });
         }
 
-        const suggestion = await suggestionService.suggestMetadata(roadmapTask, projectId);
+        const suggestion = await suggestionService.suggestMetadata(roadmapTask, session);
         return NextResponse.json({ suggestion });
     } catch (error) {
         console.error('Error suggesting roadmap task conversion metadata:', error);
@@ -136,7 +135,7 @@ export async function POST(
         ].join('\n');
 
         // Get AI-suggested metadata (heuristic, fast)
-        const suggestion = await suggestionService.suggestMetadata(roadmapTask, input.projectId);
+        const suggestion = await suggestionService.suggestMetadata(roadmapTask, session);
 
         // Apply user overrides if provided
         const assigneeId = input.overrides?.assigneeId ?? suggestion.assigneeId;

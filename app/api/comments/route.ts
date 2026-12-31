@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        const comments = await commentService.getCommentsByItem(itemId);
+        const comments = await commentService.getCommentsByItem(itemId, session.userId);
 
         return NextResponse.json({ comments });
     } catch (error) {

@@ -39,8 +39,8 @@ export default async function RoadmapDetailPage({ params }: RoadmapDetailPagePro
     if (!canAccess) redirect('/roadmaps');
 
     const [linkedItems, allProjects] = await Promise.all([
-        itemRepository.findByRoadmap(roadmapId),
-        projectRepository.findAll(),
+        itemRepository.findByRoadmap(roadmapId, session.userId),
+        projectRepository.findAllByOwner(session.userId),
     ]);
 
     const progressStats = getRoadmapProgressStats(roadmap, linkedItems);

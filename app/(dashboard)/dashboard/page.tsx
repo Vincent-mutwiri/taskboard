@@ -11,11 +11,10 @@ import { DashboardActions } from '@/components/dashboard/DashboardActions';
 export default async function DashboardPage({
     searchParams,
 }: {
-    searchParams: Promise<{ itemId?: string; tab?: string }>;
+    searchParams: Promise<{ itemId?: string }>;
 }) {
     const session = await getSession();
-    const { itemId: openItemId, tab } = await searchParams;
-    const initialTab = tab === 'team' || tab === 'assigned' || tab === 'mine' ? tab : undefined;
+    const { itemId: openItemId } = await searchParams;
 
     if (!session.isAuthenticated) {
         redirect('/login');
@@ -51,7 +50,7 @@ export default async function DashboardPage({
 
             <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
                 <div className="min-w-0">
-                    <WorkItemListWrapper userId={session.userId} openItemId={openItemId} initialTab={initialTab} />
+                    <WorkItemListWrapper userId={session.userId} openItemId={openItemId} />
                 </div>
                 <div className="grid min-w-0 grid-cols-1 content-start gap-3 sm:gap-4 lg:grid-cols-2 xl:grid-cols-1">
                     <TeamActivity currentUserId={session.userId} />

@@ -7,20 +7,14 @@ interface DashboardStatsProps {
 export async function DashboardStats({ userId }: DashboardStatsProps) {
     const repo = new ItemRepository();
 
-    // Fetch personal and team items in parallel
-    const [myItems, allItems] = await Promise.all([
-        repo.findByAssignee(userId),
-        repo.findAll(),
-    ]);
+    const myItems = await repo.findByCreator(userId);
 
-    // Personal stats
     const myOpenTasks = myItems.filter(i => i.type === 'task' && i.status !== 'done').length;
     const myOpenBugs = myItems.filter(i => i.type === 'bug' && i.status !== 'done').length;
 
-    // Team-wide stats
-    const teamInProgress = allItems.filter(i => i.status === 'in_progress').length;
-    const teamBlocked = allItems.filter(i => i.status === 'blocked').length;
-    const teamDoneToday = allItems.filter(i => {
+    const inProgress = myItems.filter(i => i.status === 'in_progress').length;
+    const blocked = myItems.filter(i => i.status === 'blocked').length;
+    const doneToday = myItems.filter(i => {
         if (i.status !== 'done') return false;
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -46,25 +40,25 @@ export async function DashboardStats({ userId }: DashboardStatsProps) {
             bgColor: 'bg-gray-500/10',
         },
         {
-            label: 'Team in progress',
-            value: teamInProgress,
-            subtext: plural(teamInProgress, 'item', 'items'),
+            label: 'In progress',
+            value: inProgress,
+            subtext: plural(inProgress, 'item', 'items'),
             icon: 'sync',
             color: 'text-blue-500',
             bgColor: 'bg-blue-500/10',
         },
         {
-            label: 'Team blocked',
-            value: teamBlocked,
-            subtext: teamBlocked > 0 ? 'needs attention' : 'nothing blocked',
+            label: 'Blocked',
+            value: blocked,
+            subtext: blocked > 0 ? 'needs attention' : 'nothing blocked',
             icon: 'block',
             color: 'text-red-500',
             bgColor: 'bg-red-500/10',
         },
         {
             label: 'Completed today',
-            value: teamDoneToday,
-            subtext: teamDoneToday > 0 ? plural(teamDoneToday, 'item', 'items') : 'none yet',
+            value: doneToday,
+            subtext: doneToday > 0 ? plural(doneToday, 'item', 'items') : 'none yet',
             icon: 'check_circle',
             color: 'text-purple-500',
             bgColor: 'bg-purple-500/10',

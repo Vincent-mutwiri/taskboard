@@ -21,7 +21,7 @@ export interface ItemQueryFilters {
     createdBefore?: Date;
     updatedAfter?: Date;
     updatedBefore?: Date;
-    createdByNot?: string;
+    createdBy?: string;
     projectId?: string;
     skip?: number;
     limit?: number;
@@ -107,8 +107,8 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
             if (filters.updatedBefore) range.$lte = filters.updatedBefore;
             query.updatedAt = range;
         }
-        if (filters.createdByNot) {
-            query.createdByUserId = { $ne: this.toObjectId(filters.createdByNot) };
+        if (filters.createdBy) {
+            query.createdByUserId = this.toObjectId(filters.createdBy);
         }
         if (filters.projectId) {
             query.projectId = this.toObjectId(filters.projectId);
@@ -187,16 +187,29 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
     }
 
     /**
-     * Assigned items with a due date in [start, end] (inclusive), excluding done.
+     * Find an item only if the given user created it. Malformed ids count as missing.
      */
-    async findAssignedDueInRange(
-        assigneeId: string,
+    async findOwnedById(id: string, ownerId: string): Promise<Item | null> {
+        if (!ObjectId.isValid(id)) return null;
+        const collection = await this.ensureCollection();
+        const itemDoc = await collection.findOne({
+            _id: this.toObjectId(id),
+            createdByUserId: this.toObjectId(ownerId),
+        });
+        return itemDoc ? this.documentToItem(itemDoc) : null;
+    }
+
+    /**
+     * A user's items with a due date in [start, end] (inclusive), excluding done.
+     */
+    async findOwnedDueInRange(
+        ownerId: string,
         start: Date,
         end: Date
     ): Promise<Item[]> {
         const collection = await this.ensureCollection();
         const query: Record<string, unknown> = {
-            assigneeId: this.toObjectId(assigneeId),
+            createdByUserId: this.toObjectId(ownerId),
             dueDate: { $gte: start, $lte: end },
             status: { $ne: 'done' as const },
         };
@@ -208,16 +221,16 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
     }
 
     /**
-     * Assigned items created in [start, end] (inclusive), any status.
+     * A user's items created in [start, end] (inclusive), any status.
      */
-    async findAssignedCreatedInRange(
-        assigneeId: string,
+    async findOwnedCreatedInRange(
+        ownerId: string,
         start: Date,
         end: Date
     ): Promise<Item[]> {
         const collection = await this.ensureCollection();
         const query: Record<string, unknown> = {
-            assigneeId: this.toObjectId(assigneeId),
+            createdByUserId: this.toObjectId(ownerId),
             createdAt: { $gte: start, $lte: end },
         };
         const itemDocs = await collection
@@ -228,16 +241,16 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
     }
 
     /**
-     * Assigned items marked done whose updatedAt falls in [start, end] (used as completion day).
+     * A user's items marked done whose updatedAt falls in [start, end] (used as completion day).
      */
-    async findAssignedCompletedInRange(
-        assigneeId: string,
+    async findOwnedCompletedInRange(
+        ownerId: string,
         start: Date,
         end: Date
     ): Promise<Item[]> {
         const collection = await this.ensureCollection();
         const query: Record<string, unknown> = {
-            assigneeId: this.toObjectId(assigneeId),
+            createdByUserId: this.toObjectId(ownerId),
             status: 'done' as const,
             updatedAt: { $gte: start, $lte: end },
         };
@@ -325,50 +338,6 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
         };
         if (filters) {
             this.applyItemFilters(query, filters);
-        }
-        return collection.countDocuments(query as any);
-    }
-
-    async findByUserParticipation(
-        userId: string,
-        options?: ItemQueryFilters
-    ): Promise<Item[]> {
-        const collection = await this.ensureCollection();
-        const query: Record<string, unknown> = {
-            $or: [
-                { createdByUserId: this.toObjectId(userId) },
-                { assigneeId: this.toObjectId(userId) },
-            ],
-        };
-        if (options) {
-            const { skip, limit, q, ...rest } = options;
-            this.applyItemFilters(query, rest);
-            this.applySearchFilter(query, q);
-        }
-
-        let cursor = collection.find(query as any).sort({ updatedAt: -1 });
-        if (options?.skip) cursor = cursor.skip(options.skip);
-        if (options?.limit) cursor = cursor.limit(options.limit);
-
-        const itemDocs = await cursor.toArray();
-        return itemDocs.map(doc => this.documentToItem(doc));
-    }
-
-    async countByUserParticipation(
-        userId: string,
-        filters?: Omit<ItemQueryFilters, 'skip' | 'limit'>
-    ): Promise<number> {
-        const collection = await this.ensureCollection();
-        const query: Record<string, unknown> = {
-            $or: [
-                { createdByUserId: this.toObjectId(userId) },
-                { assigneeId: this.toObjectId(userId) },
-            ],
-        };
-        if (filters) {
-            const { q, ...rest } = filters;
-            this.applyItemFilters(query, rest);
-            this.applySearchFilter(query, q);
         }
         return collection.countDocuments(query as any);
     }
@@ -476,32 +445,14 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
     }
 
     /**
-     * Find all items across all assignees with optional filters (team-wide view)
+     * Delete every item in a project and return the deleted ids.
      */
-    async findAll(filters?: ItemQueryFilters): Promise<Item[]> {
+    async deleteByProject(projectId: string): Promise<string[]> {
         const collection = await this.ensureCollection();
-        const query: Record<string, unknown> = {};
-        if (filters) {
-            const { skip, limit, ...rest } = filters;
-            this.applyItemFilters(query, rest);
-        }
-
-        let cursor = collection.find(query as any).sort({ updatedAt: -1 });
-        if (filters?.skip) cursor = cursor.skip(filters.skip);
-        if (filters?.limit) cursor = cursor.limit(filters.limit);
-
-        const docs = await cursor.toArray();
-        return docs.map(doc => this.documentToItem(doc));
-    }
-
-    /**
-     * Count all items across all assignees with optional filters
-     */
-    async countAll(filters?: Omit<ItemQueryFilters, 'skip' | 'limit'>): Promise<number> {
-        const collection = await this.ensureCollection();
-        const query: Record<string, unknown> = {};
-        if (filters) this.applyItemFilters(query, filters);
-        return collection.countDocuments(query as any);
+        const query = { projectId: this.toObjectId(projectId) } as any;
+        const docs = await collection.find(query).project<{ _id: ObjectId }>({ _id: 1 }).toArray();
+        await collection.deleteMany(query);
+        return docs.map(doc => doc._id.toString());
     }
 
     /**
@@ -581,7 +532,7 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
     /**
      * Count task statuses per project across multiple projects.
      */
-    async countTasksByStatusGrouped(projectIds: string[]): Promise<Map<string, TaskStatusBreakdown>> {
+    async countTasksByStatusGrouped(projectIds: string[], ownerId: string): Promise<Map<string, TaskStatusBreakdown>> {
         const uniqueProjectIds = [...new Set(projectIds)];
         const createEmptyBreakdown = (): TaskStatusBreakdown => ({
             todo: 0,
@@ -599,6 +550,7 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
             {
                 $match: {
                     projectId: { $in: uniqueProjectIds.map(projectId => this.toObjectId(projectId)) },
+                    createdByUserId: this.toObjectId(ownerId),
                     type: 'task',
                     status: { $in: ['todo', 'in_progress', 'blocked', 'done'] },
                 },
@@ -654,15 +606,26 @@ export class ItemRepository extends BaseRepository<ItemDocument> {
     }
 
     /**
-     * Find all items linked to a specific roadmap
+     * Find a user's items linked to a specific roadmap
      */
-    async findByRoadmap(roadmapId: string): Promise<Item[]> {
+    async findByRoadmap(roadmapId: string, ownerId: string): Promise<Item[]> {
         const collection = await this.ensureCollection();
         const docs = await collection
-            .find({ roadmapId: this.toObjectId(roadmapId) } as any)
+            .find({ roadmapId: this.toObjectId(roadmapId), createdByUserId: this.toObjectId(ownerId) } as any)
             .sort({ createdAt: -1 })
             .toArray();
         return docs.map(doc => this.documentToItem(doc));
+    }
+
+    /**
+     * Drop every item's link to a roadmap that is being deleted, including collaborators' items.
+     */
+    async unlinkRoadmap(roadmapId: string): Promise<void> {
+        const collection = await this.ensureCollection();
+        await collection.updateMany(
+            { roadmapId: this.toObjectId(roadmapId) } as any,
+            { $unset: { roadmapId: '', roadmapTaskId: '' }, $set: { updatedAt: new Date() } } as any
+        );
     }
 
     /**

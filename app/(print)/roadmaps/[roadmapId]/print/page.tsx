@@ -27,7 +27,7 @@ export default async function PrintRoadmapPage({ params }: PrintRoadmapPageProps
         roadmap.collaboratorUserIds.includes(session.userId);
     if (!canAccess) redirect('/roadmaps');
 
-    const linkedItems = await itemRepository.findByRoadmap(roadmapId);
+    const linkedItems = await itemRepository.findByRoadmap(roadmapId, session.userId);
     const progressStats = getRoadmapProgressStats(roadmap, linkedItems);
 
     return (

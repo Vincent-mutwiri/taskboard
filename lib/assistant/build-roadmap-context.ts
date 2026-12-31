@@ -4,7 +4,6 @@ import { UserRepository } from '@/lib/db/repositories/user.repository';
 import type { User } from '@/lib/types/user.types';
 
 const MAX_PROJECTS = 50;
-const MAX_USERS = 20;
 const MAX_ITEMS_PER_USER = 30;
 const DESC_PREVIEW = 200;
 
@@ -47,7 +46,7 @@ export async function buildRoadmapGenerationContext(
     const now = new Date();
 
     // ── Projects ────────────────────────────────────────────────────────────────
-    const allProjects = await projectService.getAllProjectsWithStats();
+    const allProjects = await projectService.getAllProjectsWithStats(userId);
     const projects = allProjects.slice(0, MAX_PROJECTS).map(p => ({
         id: p._id,
         name: p.name,
@@ -58,13 +57,14 @@ export async function buildRoadmapGenerationContext(
     }));
 
     // ── Team members ────────────────────────────────────────────────────────────
-    const allUsers: User[] = await userRepository.findAll();
-    const users = allUsers.slice(0, MAX_USERS);
+    // Tasks are private, so the only workload shared with the model is the requester's own.
+    const requester: User | null = await userRepository.findById(userId);
+    const users = requester ? [requester] : [];
 
     // For each user: fetch their recent items to infer skills + calculate workload
     const teamMembers = await Promise.all(
         users.map(async (u) => {
-            const items = await itemRepository.findByAssignee(u._id, {
+            const items = await itemRepository.findByCreator(u._id, {
                 limit: MAX_ITEMS_PER_USER,
             });
 
@@ -99,7 +99,7 @@ export async function buildRoadmapGenerationContext(
         featureDescription,
         organizationContext: {
             projectCount: allProjects.length,
-            teamSize: allUsers.length,
+            teamSize: users.length,
             techStack,
         },
         projects,

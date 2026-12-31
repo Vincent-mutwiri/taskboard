@@ -14,9 +14,9 @@ export class CalendarMilestonesService {
         rangeEnd: Date
     ): Promise<CalendarMilestone[]> {
         const [dueRows, createdRows, completedRows, meetingRows] = await Promise.all([
-            this.items.findAssignedDueInRange(userId, rangeStart, rangeEnd),
-            this.items.findAssignedCreatedInRange(userId, rangeStart, rangeEnd),
-            this.items.findAssignedCompletedInRange(userId, rangeStart, rangeEnd),
+            this.items.findOwnedDueInRange(userId, rangeStart, rangeEnd),
+            this.items.findOwnedCreatedInRange(userId, rangeStart, rangeEnd),
+            this.items.findOwnedCompletedInRange(userId, rangeStart, rangeEnd),
             this.meetings.findInvolvingUserInDateRange(userId, rangeStart, rangeEnd),
         ]);
 
@@ -25,7 +25,7 @@ export class CalendarMilestonesService {
             .map(m => m.projectId)
             .filter((id): id is string => Boolean(id));
         const allProjectIds = [...new Set([...itemProjectIds, ...meetingProjectIds])];
-        const projectList = await this.projects.findByIds(allProjectIds);
+        const projectList = await this.projects.findOwnedByIds(allProjectIds, userId);
         const projectNameById = new Map(projectList.map(p => [p._id, p.name]));
 
         const deadlines: CalendarMilestone[] = dueRows.map(i => ({

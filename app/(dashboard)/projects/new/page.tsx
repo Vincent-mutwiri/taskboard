@@ -1,5 +1,5 @@
 import { getSession } from '@/lib/auth/session';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ProjectForm } from '@/components/projects/ProjectForm';
 import { ProjectService } from '@/lib/services/project.service';
 
@@ -20,7 +20,8 @@ export default async function NewProjectPage({ searchParams }: NewProjectPagePro
     let parentProject = null;
     if (parentProjectId) {
         const projectService = new ProjectService();
-        parentProject = await projectService.getProjectById(parentProjectId);
+        parentProject = await projectService.getProjectById(parentProjectId, session.userId);
+        if (!parentProject) notFound();
     }
 
     return (

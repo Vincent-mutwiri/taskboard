@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
         walk(null, 0, '');
 
         const projectRepo = new ProjectRepository();
-        const projectDocs = await projectRepo.findAll({ limit: 300 });
+        const projectDocs = await projectRepo.findAllByOwner(session.userId, { limit: 300 });
         const projects = projectDocs
             .map(p => ({ _id: p._id, name: p.name }))
             .sort((a, b) => a.name.localeCompare(b.name));

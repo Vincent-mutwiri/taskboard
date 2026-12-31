@@ -2,6 +2,7 @@
 
 import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { Project } from '@/lib/types/project.types';
 import { CreateProjectSchema, UpdateProjectSchema } from '@/lib/schemas/project.schema';
@@ -28,6 +29,7 @@ interface FormData {
 export function ProjectForm({ initialData, parentProjectId, onSuccess, onCancel }: ProjectFormProps) {
     const router = useRouter();
     const toast = useToast();
+    const queryClient = useQueryClient();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [allTags, setAllTags] = useState<string[]>([]);
@@ -190,6 +192,7 @@ export function ProjectForm({ initialData, parentProjectId, onSuccess, onCancel 
             const { project } = await response.json();
             toast(initialData ? 'Project updated successfully' : 'Project created successfully', 'success');
             notifyGamificationChanged();
+            await queryClient.invalidateQueries({ queryKey: ['projects'] });
 
             if (onSuccess) {
                 onSuccess(project);
