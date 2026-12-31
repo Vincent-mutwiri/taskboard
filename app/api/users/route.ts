@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { UserRepository } from '@/lib/db/repositories/user.repository';
+import { toUserDisplayInfo } from '@/lib/utils/user-display';
 
 const userRepository = new UserRepository();
 
 /**
  * GET /api/users
- * List all users
+ * List all users: id, name, picture and suspended state only
  */
 export async function GET(request: NextRequest) {
     try {
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
             ? await userRepository.findAllIncludingSuspended()
             : await userRepository.findAll();
 
-        return NextResponse.json({ users });
+        return NextResponse.json({ users: users.map(toUserDisplayInfo) });
     } catch (error) {
         console.error('Error fetching users:', error);
         return NextResponse.json(

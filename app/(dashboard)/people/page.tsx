@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
 import { InvitationRepository } from '@/lib/db/repositories/invitation.repository';
 import { UserRepository } from '@/lib/db/repositories/user.repository';
+import { toUserDisplayInfo } from '@/lib/utils/user-display';
 import { PeopleListCached } from '@/components/people/PeopleListCached';
 import { InvitePersonButton } from '@/components/people/InvitePersonButton';
 import { PendingApprovals } from '@/components/people/PendingApprovals';
@@ -48,7 +49,7 @@ async function getPendingInvitations() {
         new InvitationRepository().findPending(),
         new UserRepository().findAllIncludingSuspended(),
     ]);
-    const userMap = new Map(users.map(user => [user._id, user]));
+    const userMap = new Map(users.map(user => [user._id, toUserDisplayInfo(user)]));
     return invitations.map(invitation => ({
         ...invitation,
         inviter: userMap.get(invitation.invitedByUserId),

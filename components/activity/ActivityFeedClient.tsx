@@ -1,7 +1,7 @@
 'use client';
 
 import type { Activity } from '@/lib/types/activity.types';
-import type { User } from '@/lib/types/user.types';
+import type { UserDisplayInfo } from '@/lib/types/user.types';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { useToast } from '@/components/providers/ToastProvider';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ interface ActivityFeedClientProps {
     currentUserId: string;
 }
 
-function MiniAvatar({ user }: { user?: Pick<User, 'name' | 'avatarUrl' | 'suspended'> }) {
+function MiniAvatar({ user }: { user?: Pick<UserDisplayInfo, 'name' | 'avatarUrl' | 'suspended'> }) {
     if (!user) {
         return (
             <div className="h-9 w-9 flex-shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden />
@@ -82,13 +82,13 @@ export function ActivityFeedClient({ initialActivities, initialUnreadCount, curr
     const [activities, setActivities] = useState<Activity[]>(initialActivities);
     const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
     const [loading, setLoading] = useState(false);
-    const [usersById, setUsersById] = useState<Record<string, Pick<User, 'name' | 'avatarUrl' | 'suspended'>>>({});
+    const [usersById, setUsersById] = useState<Record<string, Pick<UserDisplayInfo, 'name' | 'avatarUrl' | 'suspended'>>>({});
 
     useEffect(() => {
         fetch('/api/users?includeSuspended=true', { credentials: 'same-origin' })
             .then(r => r.json())
-            .then((d: { users?: User[] }) => {
-                const map: Record<string, Pick<User, 'name' | 'avatarUrl' | 'suspended'>> = {};
+            .then((d: { users?: UserDisplayInfo[] }) => {
+                const map: Record<string, Pick<UserDisplayInfo, 'name' | 'avatarUrl' | 'suspended'>> = {};
                 (d.users ?? []).forEach(u => {
                     map[u._id] = { name: u.name, avatarUrl: u.avatarUrl, suspended: u.suspended };
                 });

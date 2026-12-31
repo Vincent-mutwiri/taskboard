@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Link from 'next/link';
 import type { Activity, ActivityType } from '@/lib/types/activity.types';
-import type { User } from '@/lib/types/user.types';
+import type { UserDisplayInfo } from '@/lib/types/user.types';
 import { useToast } from '@/components/providers/ToastProvider';
 
 const PAGE_SIZE = 20;
@@ -175,7 +175,7 @@ function getReadableTitle(activity: Activity, currentUserId: string, actorName?:
 }
 
 /* ── Small actor avatar ───────────────────────────────────────────── */
-function MiniAvatar({ user }: { user?: User }) {
+function MiniAvatar({ user }: { user?: UserDisplayInfo }) {
     if (!user) {
         return (
             <div className="h-5 w-5 rounded-full bg-gray-300 dark:bg-gray-700 flex items-center justify-center text-[10px] text-gray-500 flex-shrink-0">
@@ -200,7 +200,7 @@ function MiniAvatar({ user }: { user?: User }) {
 export function TeamActivity({ currentUserId }: TeamActivityProps) {
     const toast = useToast();
     const [activities, setActivities] = useState<Activity[]>([]);
-    const [users, setUsers] = useState<Record<string, User>>({});
+    const [users, setUsers] = useState<Record<string, UserDisplayInfo>>({});
     const [loading, setLoading] = useState(true);
     const [newBadge, setNewBadge] = useState(0);
     const [total, setTotal] = useState(0);
@@ -238,8 +238,8 @@ export function TeamActivity({ currentUserId }: TeamActivityProps) {
     useEffect(() => {
         fetch('/api/users?includeSuspended=true', { credentials: 'same-origin' })
             .then(r => r.json())
-            .then((d: { users?: User[] }) => {
-                const map: Record<string, User> = {};
+            .then((d: { users?: UserDisplayInfo[] }) => {
+                const map: Record<string, UserDisplayInfo> = {};
                 (d.users ?? []).forEach(u => { map[u._id] = u; });
                 setUsers(map);
             })
@@ -300,8 +300,8 @@ export function TeamActivity({ currentUserId }: TeamActivityProps) {
                 if (!actor) {
                     fetch('/api/users?includeSuspended=true', { credentials: 'same-origin' })
                         .then(r => r.json())
-                        .then((d: { users?: User[] }) => {
-                            const map: Record<string, User> = {};
+                        .then((d: { users?: UserDisplayInfo[] }) => {
+                            const map: Record<string, UserDisplayInfo> = {};
                             (d.users ?? []).forEach(u => { map[u._id] = u; });
                             setUsers(prev => ({ ...prev, ...map }));
                         })
