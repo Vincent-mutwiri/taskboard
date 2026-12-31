@@ -369,6 +369,42 @@ test('ids that do not exist or are malformed return 404', async () => {
     }
 });
 
+test('user records never expose emails or calendar tokens', async () => {
+    await db.collection('users').updateOne({ _id: new ObjectId(alice.id) }, { $set: { googleCalendarRefreshToken: 'token-secret' } });
+    for (const account of [alice, bob]) {
+        for (const path of ['/api/users', '/api/users?includeSuspended=true']) {
+            const { status, body, text } = await account.request('GET', path);
+            assert.equal(status, 200, path);
+            assert.equal(body.users.find((user: Json) => user._id === alice.id)?.name, 'Alice');
+            assert.ok(!text.includes('token-secret') && !text.includes('@example.test'), path);
+            for (const user of body.users) {
+                assert.deepEqual(Object.keys(user).filter(key => !['_id', 'name', 'avatarUrl', 'suspended'].includes(key)), []);
+            }
+        }
+    }
+    const updated = await alice.request('PATCH', `/api/users/${alice.id}`, { commentDigestMode: 'daily' });
+    assert.equal(updated.body.user.commentDigestMode, 'daily');
+    assert.equal(updated.body.user.notificationEnabled, false);
+    assert.ok(!updated.text.includes('token-secret'));
+
+    const invitationId = new ObjectId();
+    const now = new Date();
+    await db.collection('invitations').insertOne({
+        _id: invitationId, email: 'invitee@example.test', name: 'Invitee', tokenHash: `test-${invitationId}`, status: 'pending',
+        invitedByUserId: new ObjectId(alice.id), expiresAt: new Date(now.getTime() + 86_400_000), createdAt: now, updatedAt: now,
+    });
+    try {
+        for (const path of ['/api/invitations', '/people']) {
+            const { status, text } = await bob.request('GET', path);
+            assert.equal(status, 200, path);
+            assert.ok(text.includes('invitee@example.test'), path);
+            assert.ok(!text.includes('token-secret'), path);
+        }
+    } finally {
+        await db.collection('invitations').deleteOne({ _id: invitationId });
+    }
+});
+
 test('signed-out requests are refused', async () => {
     for (const path of ['/api/projects', '/api/items', '/api/resources', '/api/comments?itemId=x']) {
         assert.equal((await fetch(`${BASE_URL}${path}`)).status, 401, path);

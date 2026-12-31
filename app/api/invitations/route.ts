@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { InvitationRepository } from '@/lib/db/repositories/invitation.repository';
 import { UserRepository } from '@/lib/db/repositories/user.repository';
+import { toUserDisplayInfo } from '@/lib/utils/user-display';
 import { InvitationService } from '@/lib/services/invitation.service';
 import { CreateInvitationSchema } from '@/lib/schemas/invitation.schema';
 import { AuthenticationError, AuthorizationError, formatErrorResponse } from '@/lib/utils/errors';
@@ -18,7 +19,7 @@ export async function GET() {
             new UserRepository().findPendingUsers(),
             new UserRepository().findAllIncludingSuspended(),
         ]);
-        const userMap = new Map(users.map(user => [user._id, user]));
+        const userMap = new Map(users.map(user => [user._id, toUserDisplayInfo(user)]));
 
         return NextResponse.json({
             invitations: invitations.map(invitation => ({
@@ -26,7 +27,7 @@ export async function GET() {
                 inviter: userMap.get(invitation.invitedByUserId),
                 invitedUser: invitation.invitedUserId ? userMap.get(invitation.invitedUserId) : undefined,
             })),
-            pendingUsers,
+            pendingUsers: pendingUsers.map(user => ({ ...toUserDisplayInfo(user), email: user.email })),
         });
     } catch (error) {
         console.error('Error listing invitations:', error);
