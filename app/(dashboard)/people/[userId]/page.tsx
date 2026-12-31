@@ -75,9 +75,6 @@ export default async function PersonDetailPage({
                                 {person.user.role}
                             </span>
                         </div>
-                        <p className="mt-1" style={{ color: 'var(--g-on-surface-variant)' }}>
-                            {person.user.email}
-                        </p>
                         {person.user.role === 'pending' && (
                             <p className="mt-2 text-sm font-medium" style={{ color: 'var(--g-error)' }}>
                                 Pending admin approval

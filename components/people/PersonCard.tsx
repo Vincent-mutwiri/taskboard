@@ -57,9 +57,6 @@ export function PersonCard({ person }: { person: PeopleListEntry }) {
                             {person.user.role}
                         </span>
                     </div>
-                    <p className="truncate text-sm" style={{ color: 'var(--g-outline)' }}>
-                        {person.user.email}
-                    </p>
                 </div>
             </div>
 
