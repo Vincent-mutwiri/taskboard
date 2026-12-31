@@ -97,6 +97,7 @@ export class PeopleService {
         };
     }
 
+    /** A user's own items. Callers must check that `userId` is the signed-in user. */
     async getUserItems(
         userId: string,
         options: {
@@ -121,6 +122,7 @@ export class PeopleService {
             ...(options.type ? { type: options.type } : {}),
             ...(options.projectId ? { projectId: options.projectId } : {}),
             ...periodFilter,
+            createdBy: userId,
             skip: calculateSkip(options.page, options.limit),
             limit: options.limit,
         };
@@ -128,25 +130,20 @@ export class PeopleService {
         delete countFilters.skip;
         delete countFilters.limit;
 
-        const [items, total] = options.tab === 'created'
+        const [items, total] = options.tab === 'assigned'
             ? await Promise.all([
+                this.items.findByAssignee(userId, filters),
+                this.items.countByAssignee(userId, countFilters),
+            ])
+            : await Promise.all([
                 this.items.findByCreator(userId, filters),
                 this.items.countByCreator(userId, countFilters),
-            ])
-            : options.tab === 'all'
-                ? await Promise.all([
-                    this.items.findByUserParticipation(userId, filters),
-                    this.items.countByUserParticipation(userId, countFilters),
-                ])
-                : await Promise.all([
-                    this.items.findByAssignee(userId, filters),
-                    this.items.countByAssignee(userId, countFilters),
-                ]);
+            ]);
 
         const projectIds = [...new Set(items.map(item => item.projectId))];
         const assigneeIds = [...new Set(items.flatMap(item => item.assigneeId ? [item.assigneeId] : []))];
         const [projects, assignees] = await Promise.all([
-            this.projects.findByIds(projectIds),
+            this.projects.findOwnedByIds(projectIds, userId),
             this.users.findByIdsIncludingSuspended(assigneeIds),
         ]);
 

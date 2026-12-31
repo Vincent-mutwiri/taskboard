@@ -83,12 +83,12 @@ export class ResourceRepository extends BaseRepository<ResourceDocument> {
     }
 
     /**
-     * Find all resources
+     * Find the resources a user uploaded
      */
-    async findAll(options?: { skip?: number; limit?: number }): Promise<Resource[]> {
+    async findByUploader(userId: string, options?: { skip?: number; limit?: number }): Promise<Resource[]> {
         const collection = await this.ensureCollection();
         let query = collection
-            .find({})
+            .find({ uploadedByUserId: this.toObjectId(userId) } as Filter<ResourceDocument>)
             .sort({ uploadedAt: -1 });
 
         if (options?.skip) {

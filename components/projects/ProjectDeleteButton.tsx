@@ -6,17 +6,11 @@ import { DeleteProjectModal } from './DeleteProjectModal';
 interface ProjectDeleteButtonProps {
     projectId: string;
     projectName: string;
-    isSubproject: boolean;
-    parentProjectId?: string;
-    parentProjectName?: string;
 }
 
 export function ProjectDeleteButton({
     projectId,
     projectName,
-    isSubproject,
-    parentProjectId,
-    parentProjectName,
 }: ProjectDeleteButtonProps) {
     const [showModal, setShowModal] = useState(false);
 
@@ -32,7 +26,7 @@ export function ProjectDeleteButton({
                 }}
             >
                 <span className="material-symbols-outlined text-[18px]">delete</span>
-                Request Deletion
+                Delete Project
             </button>
 
             <DeleteProjectModal
@@ -40,9 +34,6 @@ export function ProjectDeleteButton({
                 onClose={() => setShowModal(false)}
                 projectId={projectId}
                 projectName={projectName}
-                isSubproject={isSubproject}
-                parentProjectId={parentProjectId}
-                parentProjectName={parentProjectName}
             />
         </>
     );

@@ -29,9 +29,9 @@ export async function GET(
         let project;
 
         if (includeStats) {
-            project = await projectService.getProjectWithStats(projectId);
+            project = await projectService.getProjectWithStats(projectId, session.userId);
         } else {
-            project = await projectService.getProjectById(projectId);
+            project = await projectService.getProjectById(projectId, session.userId);
         }
 
         if (!project) {
@@ -84,7 +84,7 @@ export async function PATCH(
 
 /**
  * DELETE /api/projects/[projectId]
- * Delete a specific project
+ * Delete a project with its subprojects and tasks, straight away
  */
 export async function DELETE(
     request: NextRequest,

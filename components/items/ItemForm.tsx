@@ -6,7 +6,6 @@ import { fetchWithCsrf, postFormDataWithProgress } from '@/lib/utils/client-fetc
 import { useToast } from '@/components/providers/ToastProvider';
 import { Item, ItemType, ItemStatus, ItemPriority } from '@/lib/types/item.types';
 import { Project } from '@/lib/types/project.types';
-import { User } from '@/lib/types/user.types';
 import { ImageUpload } from './ImageUpload';
 import { CreateItemSchema, UpdateItemSchema } from '@/lib/schemas/item.schema';
 import { z } from 'zod';
@@ -29,7 +28,6 @@ interface FormData {
     projectId: string;
     status: ItemStatus;
     priority: ItemPriority;
-    assigneeId: string;
     tags: string[];
     dueDate: string;
 }
@@ -41,7 +39,6 @@ export function ItemForm({ type, projectId, initialData, defaultStatus, onSucces
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [projects, setProjects] = useState<Project[]>([]);
-    const [users, setUsers] = useState<User[]>([]);
     const [images, setImages] = useState<File[]>([]);
     const [isLoadingData, setIsLoadingData] = useState(true);
     const [allTags, setAllTags] = useState<string[]>([]);
@@ -54,31 +51,22 @@ export function ItemForm({ type, projectId, initialData, defaultStatus, onSucces
         projectId: initialData?.projectId || projectId || '',
         status: initialData?.status || defaultStatus || 'backlog',
         priority: initialData?.priority || 'medium',
-        assigneeId: initialData?.assigneeId || '',
         tags: initialData?.tags || [],
         dueDate: initialData?.dueDate ? new Date(initialData.dueDate).toISOString().slice(0, 16) : '',
     });
 
-    // Fetch projects and users
+    // Fetch projects
     useEffect(() => {
         const fetchData = async () => {
             try {
                 setIsLoadingData(true);
 
-                const [projectsRes, usersRes] = await Promise.all([
-                    fetch('/api/projects'),
-                    fetch('/api/users'),
-                ]);
+                const projectsRes = await fetch('/api/projects');
 
                 if (projectsRes.ok) {
                     const projectsData = (await projectsRes.json()) as { data?: Project[]; projects?: Project[] };
                     const allProjects = projectsData.data ?? projectsData.projects ?? [];
                     setProjects(allProjects);
-                }
-
-                if (usersRes.ok) {
-                    const usersData = await usersRes.json();
-                    setUsers(usersData.users || []);
                 }
             } catch (error) {
                 console.error('Error fetching data:', error);
@@ -184,7 +172,6 @@ export function ItemForm({ type, projectId, initialData, defaultStatus, onSucces
                 status: formData.status,
                 priority: formData.priority,
                 projectId: formData.projectId,
-                assigneeId: formData.assigneeId || undefined,
                 tags: formData.tags,
                 dueDate: parseDueDate(formData.dueDate),
             };
@@ -226,7 +213,6 @@ export function ItemForm({ type, projectId, initialData, defaultStatus, onSucces
                 status: formData.status,
                 priority: formData.priority,
                 projectId: formData.projectId,
-                assigneeId: formData.assigneeId || undefined,
                 tags: formData.tags,
                 dueDate: parseDueDate(formData.dueDate),
             };
@@ -442,27 +428,6 @@ export function ItemForm({ type, projectId, initialData, defaultStatus, onSucces
                         <option value="critical">Critical</option>
                     </select>
                 </div>
-            </div>
-
-            {/* Assignee */}
-            <div>
-                <label htmlFor="assigneeId" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Assignee
-                </label>
-                <select
-                    id="assigneeId"
-                    name="assigneeId"
-                    value={formData.assigneeId}
-                    onChange={handleInputChange}
-                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-                >
-                    <option value="">Unassigned</option>
-                    {users.map(user => (
-                        <option key={user._id} value={user._id}>
-                            {user.name} ({user.email})
-                        </option>
-                    ))}
-                </select>
             </div>
 
             {/* Tags */}

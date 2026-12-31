@@ -43,7 +43,7 @@ export async function POST(
         const body = await request.json();
         const { feedback } = RegenerateRoadmapSchema.parse(body);
 
-        const updated = await generationService.regenerateWithFeedback(roadmapId, feedback);
+        const updated = await generationService.regenerateWithFeedback(roadmapId, feedback, session.userId);
 
         // Surface orphaned task IDs in the response so the client can warn the user
         const orphanedTaskIds = updated.tags

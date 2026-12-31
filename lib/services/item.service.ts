@@ -1,39 +1,34 @@
 import { ItemRepository } from '../db/repositories/item.repository';
-import { UserRepository } from '../db/repositories/user.repository';
 import { ProjectRepository } from '../db/repositories/project.repository';
-import { NotificationService } from './notification.service';
 import { UploadService } from './upload.service';
 import { ActivityService } from './activity.service';
-import { Item, CreateItemInput, UpdateItemInput, ItemStatus } from '../types/item.types';
-import { User } from '../types/user.types';
+import { Item, CreateItemInput, UpdateItemInput } from '../types/item.types';
 import { CreateItemSchema, UpdateItemSchema } from '../schemas/item.schema';
 import { RoadmapSyncService } from './roadmap-sync.service';
+import { requireOwnedItem, requireOwnedProject } from '../auth/ownership';
+import { ValidationError } from '../utils/errors';
 
 /**
  * Service for managing work items (tasks and bugs).
- * Handles CRUD operations, validation, image uploads, and notification triggers.
+ * Handles CRUD operations, validation and image uploads.
+ * Items are private: only the user who created one can read or change it.
  * 
  * Key responsibilities:
  * - Validates all inputs using Zod schemas
  * - Manages item lifecycle (create, update, delete)
  * - Handles bug image uploads via UploadService
- * - Triggers email notifications for assignments and status changes
- * - Ensures referential integrity (project and user existence)
+ * - Ensures items are only placed in projects the user owns
  */
 export class ItemService {
     private itemRepository: ItemRepository;
-    private userRepository: UserRepository;
     private projectRepository: ProjectRepository;
-    private notificationService: NotificationService;
     private uploadService: UploadService;
     private activityService: ActivityService;
     private roadmapSyncService: RoadmapSyncService;
 
     constructor() {
         this.itemRepository = new ItemRepository();
-        this.userRepository = new UserRepository();
         this.projectRepository = new ProjectRepository();
-        this.notificationService = new NotificationService();
         this.uploadService = new UploadService();
         this.activityService = new ActivityService();
         this.roadmapSyncService = new RoadmapSyncService();
@@ -44,38 +39,22 @@ export class ItemService {
      * 
      * Process flow:
      * 1. Validates input data against schema
-     * 2. Verifies project exists
-     * 3. Verifies assignee exists (if provided)
+     * 2. Verifies the user owns the project
+     * 3. Verifies the item is not assigned to someone else
      * 4. Creates item in database
      * 5. Uploads images to S3 (for bugs only)
-     * 6. Sends assignment notification (if assignee is set)
      * 
      * @param input - Item creation data including title, description, type, etc.
      * @param createdByUserId - ID of the user creating the item
      * @returns The created item with all fields populated
-     * @throws Error if validation fails, project not found, or assignee not found
+     * @throws Error if validation fails or the project is not the user's own
      */
     async createItem(input: CreateItemInput, createdByUserId: string): Promise<Item> {
         // Validate input
         const validatedInput = CreateItemSchema.parse(input);
-        let assigneeUser: User | null = null;
 
-        // Verify project exists
-        const project = await this.projectRepository.findById(validatedInput.projectId);
-        if (!project) {
-            throw new Error('Project not found');
-        }
-
-        // Verify assignee exists if provided
-        if (validatedInput.assigneeId) {
-            assigneeUser = await this.userRepository.findById(validatedInput.assigneeId);
-            if (!assigneeUser) {
-                throw new Error('Assignee not found');
-            }
-            if (assigneeUser.suspended) {
-                throw new Error('Cannot assign work items to a suspended user');
-            }
-        }
+        const project = await requireOwnedProject(validatedInput.projectId, createdByUserId);
+        this.assertNotAssignedToOthers(validatedInput.assigneeId, createdByUserId);
 
         // Create the item
         const item = await this.itemRepository.create({
@@ -106,46 +85,17 @@ export class ItemService {
             }
         }
 
-        // Handle assignment notification
-        if (item.assigneeId) {
-            await this.handleAssignment(item, item.assigneeId, createdByUserId);
-        }
-
         await this.safeActivity(async () => {
-            const audienceUserIds = await this.activityService.audienceAllUserIds();
             await this.activityService.record({
                 type: 'item_created',
                 actorUserId: createdByUserId,
-                audienceUserIds,
+                audienceUserIds: [createdByUserId],
                 projectId: item.projectId,
                 itemId: item._id,
                 title: `Created ${item.type}: ${item.title}`,
                 meta: { projectName: project.name },
             });
         });
-
-        if (item.assigneeId && item.assigneeId !== createdByUserId) {
-            const assignedUserId = item.assigneeId;
-            await this.safeActivity(async () => {
-                const audienceUserIds = await this.activityService.uniqueAudience(
-                    createdByUserId,
-                    assignedUserId
-                );
-                await this.activityService.record({
-                    type: 'item_assigned',
-                    actorUserId: createdByUserId,
-                    audienceUserIds,
-                    projectId: item.projectId,
-                    itemId: item._id,
-                    title: `Assigned: ${item.title}`,
-                    meta: {
-                        projectName: project.name,
-                        assigneeId: assignedUserId,
-                        assigneeName: assigneeUser?.name ?? 'Teammate',
-                    },
-                });
-            });
-        }
 
         return item;
     }
@@ -155,11 +105,9 @@ export class ItemService {
      * 
      * Process flow:
      * 1. Validates input data against schema
-     * 2. Retrieves existing item
-     * 3. Verifies new assignee exists (if changing assignee)
+     * 2. Verifies the user owns the item
+     * 3. Verifies the new project and assignee (if changing them)
      * 4. Updates item in database
-     * 5. Sends status change notification (if status changed)
-     * 6. Sends assignment notification (if assignee changed)
      * 
      * Note: Only provided fields are updated; undefined fields are left unchanged.
      * 
@@ -167,35 +115,17 @@ export class ItemService {
      * @param input - Partial item data to update
      * @param userId - ID of the user making the update
      * @returns The updated item
-     * @throws Error if validation fails, item not found, or assignee not found
+     * @throws Error if validation fails or the item or project is not the user's own
      */
     async updateItem(itemId: string, input: UpdateItemInput, userId: string): Promise<Item> {
         // Validate input
         const validatedInput = UpdateItemSchema.parse(input);
-        let assigneeUser: User | null = null;
 
-        // Get existing item
-        const existingItem = await this.itemRepository.findById(itemId);
-        if (!existingItem) {
-            throw new Error('Item not found');
-        }
-
-        // Verify assignee exists if provided
-        if (validatedInput.assigneeId) {
-            assigneeUser = await this.userRepository.findById(validatedInput.assigneeId);
-            if (!assigneeUser) {
-                throw new Error('Assignee not found');
-            }
-            if (assigneeUser.suspended) {
-                throw new Error('Cannot assign work items to a suspended user');
-            }
-        }
+        const existingItem = await requireOwnedItem(itemId, userId);
+        this.assertNotAssignedToOthers(validatedInput.assigneeId, userId);
 
         if (validatedInput.projectId) {
-            const targetProject = await this.projectRepository.findById(validatedInput.projectId);
-            if (!targetProject) {
-                throw new Error('Project not found');
-            }
+            await requireOwnedProject(validatedInput.projectId, userId);
         }
 
         // Prepare update data
@@ -217,19 +147,7 @@ export class ItemService {
             throw new Error('Failed to update item');
         }
 
-        // Handle status change notification
-        if (validatedInput.status && validatedInput.status !== existingItem.status) {
-            await this.handleStatusChange(updatedItem, existingItem.status, validatedInput.status, userId);
-        }
-
-        // Handle assignment change notification
-        if (validatedInput.assigneeId !== undefined && validatedInput.assigneeId !== existingItem.assigneeId) {
-            if (validatedInput.assigneeId) {
-                await this.handleAssignment(updatedItem, validatedInput.assigneeId, userId);
-            }
-        }
-
-        const project = await this.projectRepository.findById(updatedItem.projectId);
+        const project = await this.projectRepository.findOwnedById(updatedItem.projectId, userId);
 
         const newStatus = validatedInput.status;
         const statusLabel: Record<string, string> = {
@@ -239,11 +157,10 @@ export class ItemService {
 
         if (newStatus && newStatus !== existingItem.status) {
             await this.safeActivity(async () => {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'item_status_changed',
                     actorUserId: userId,
-                    audienceUserIds,
+                    audienceUserIds: [userId],
                     projectId: updatedItem.projectId,
                     itemId: updatedItem._id,
                     title: newStatus === 'done'
@@ -257,31 +174,6 @@ export class ItemService {
                 });
             });
         } else if (
-            validatedInput.assigneeId !== undefined &&
-            validatedInput.assigneeId !== existingItem.assigneeId &&
-            validatedInput.assigneeId
-        ) {
-            const assignedUserId = validatedInput.assigneeId;
-            await this.safeActivity(async () => {
-                const audienceUserIds = await this.activityService.uniqueAudience(
-                    userId,
-                    assignedUserId
-                );
-                await this.activityService.record({
-                    type: 'item_assigned',
-                    actorUserId: userId,
-                    audienceUserIds,
-                    projectId: updatedItem.projectId,
-                    itemId: updatedItem._id,
-                    title: `Assigned: ${updatedItem.title}`,
-                    meta: {
-                        ...(project?.name ? { projectName: project.name } : {}),
-                        assigneeId: assignedUserId,
-                        assigneeName: assigneeUser?.name ?? 'Teammate',
-                    },
-                });
-            });
-        } else if (
             validatedInput.title !== undefined ||
             validatedInput.description !== undefined ||
             validatedInput.priority !== undefined ||
@@ -290,11 +182,10 @@ export class ItemService {
             (validatedInput.projectId !== undefined && validatedInput.projectId !== existingItem.projectId)
         ) {
             await this.safeActivity(async () => {
-                const audienceUserIds = await this.activityService.audienceAllUserIds();
                 await this.activityService.record({
                     type: 'item_updated',
                     actorUserId: userId,
-                    audienceUserIds,
+                    audienceUserIds: [userId],
                     projectId: updatedItem.projectId,
                     itemId: updatedItem._id,
                     title: `Updated: ${updatedItem.title}`,
@@ -329,42 +220,11 @@ export class ItemService {
      * Retrieves a single item by its ID.
      * 
      * @param itemId - ID of the item to retrieve
-     * @returns The item if found, null otherwise
+     * @param userId - ID of the user asking for it
+     * @returns The item if the user created it, null otherwise
      */
-    async getItemById(itemId: string): Promise<Item | null> {
-        return await this.itemRepository.findById(itemId);
-    }
-
-    /**
-     * Retrieves all items assigned to a specific user.
-     * 
-     * @param assigneeId - ID of the user whose assigned items to retrieve
-     * @returns Array of items assigned to the user
-     */
-    async getItemsByAssignee(assigneeId: string): Promise<Item[]> {
-        return await this.itemRepository.findByAssignee(assigneeId);
-    }
-
-    /**
-     * Retrieves all items for a project, optionally filtered by type.
-     * 
-     * @param projectId - ID of the project
-     * @param type - Optional filter for item type ('task' or 'bug')
-     * @returns Array of items matching the criteria
-     */
-    async getItemsByProject(projectId: string, type?: 'task' | 'bug'): Promise<Item[]> {
-        return await this.itemRepository.findByProject(projectId, { type });
-    }
-
-    /**
-     * Retrieves all backlog items for a project.
-     * Backlog items are those with status 'backlog'.
-     * 
-     * @param projectId - ID of the project
-     * @returns Array of backlog items
-     */
-    async getBacklogItems(projectId: string): Promise<Item[]> {
-        return await this.itemRepository.findByProject(projectId, { status: 'backlog' });
+    async getItemById(itemId: string, userId: string): Promise<Item | null> {
+        return await this.itemRepository.findOwnedById(itemId, userId);
     }
 
     /**
@@ -375,19 +235,15 @@ export class ItemService {
      * @throws Error if item not found or deletion fails
      */
     async deleteItem(itemId: string, userId: string): Promise<void> {
-        const item = await this.itemRepository.findById(itemId);
-        if (!item) {
-            throw new Error('Item not found');
-        }
+        const item = await requireOwnedItem(itemId, userId);
 
-        const project = await this.projectRepository.findById(item.projectId);
+        const project = await this.projectRepository.findOwnedById(item.projectId, userId);
 
         await this.safeActivity(async () => {
-            const audienceUserIds = await this.activityService.audienceAllUserIds();
             await this.activityService.record({
                 type: 'item_deleted',
                 actorUserId: userId,
-                audienceUserIds,
+                audienceUserIds: [userId],
                 projectId: item.projectId,
                 itemId: item._id,
                 title: `Deleted ${item.type}: ${item.title}`,
@@ -409,92 +265,10 @@ export class ItemService {
         }
     }
 
-    /**
-     * Handles sending assignment notification when an item is assigned to a user.
-     * 
-     * Business rules:
-     * - No notification sent if user assigns item to themselves
-     * - Notification respects user's notification_enabled preference
-     * - Failures are logged but don't fail the operation
-     * 
-     * @param item - The item being assigned
-     * @param assigneeId - ID of the user being assigned
-     * @param assignedByUserId - ID of the user making the assignment
-     * @private
-     */
-    private async handleAssignment(
-        item: Item,
-        assigneeId: string,
-        assignedByUserId: string
-    ): Promise<void> {
-        // Don't send notification if user assigns to themselves
-        if (assigneeId === assignedByUserId) {
-            return;
-        }
-
-        try {
-            const assignee = await this.userRepository.findById(assigneeId);
-            const assignedBy = await this.userRepository.findById(assignedByUserId);
-            const project = await this.projectRepository.findById(item.projectId);
-
-            if (assignee && assignedBy && project) {
-                await this.notificationService.sendAssignmentNotification(
-                    item,
-                    assignee,
-                    assignedBy,
-                    project
-                );
-            }
-        } catch (error) {
-            // Log error but don't fail the operation
-            console.error('Failed to send assignment notification:', error);
-        }
-    }
-
-    /**
-     * Handles sending status change notification when an item's status is updated.
-     * 
-     * Business rules:
-     * - Only sends if item has an assignee
-     * - No notification sent if assignee is the one making the change
-     * - Notification respects user's notification_enabled preference
-     * - Failures are logged but don't fail the operation
-     * 
-     * @param item - The item whose status changed
-     * @param oldStatus - Previous status value
-     * @param newStatus - New status value
-     * @param changedByUserId - ID of the user making the change
-     * @private
-     */
-    private async handleStatusChange(
-        item: Item,
-        oldStatus: ItemStatus,
-        newStatus: ItemStatus,
-        changedByUserId: string
-    ): Promise<void> {
-        // Only send notification if item has an assignee
-        if (!item.assigneeId) {
-            return;
-        }
-
-        try {
-            const assignee = await this.userRepository.findById(item.assigneeId);
-            const changedBy = await this.userRepository.findById(changedByUserId);
-            const project = await this.projectRepository.findById(item.projectId);
-
-            if (assignee && changedBy && project) {
-                await this.notificationService.sendStatusChangeNotification(
-                    item,
-                    assignee,
-                    oldStatus,
-                    newStatus,
-                    changedBy,
-                    project
-                );
-            }
-        } catch (error) {
-            // Log error but don't fail the operation
-            console.error('Failed to send status change notification:', error);
+    /** Assigning a task to someone else would expose it to them. */
+    private assertNotAssignedToOthers(assigneeId: string | null | undefined, userId: string): void {
+        if (assigneeId && assigneeId !== userId) {
+            throw new ValidationError('Tasks are private, so they can only be assigned to yourself');
         }
     }
 }

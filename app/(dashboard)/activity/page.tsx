@@ -24,7 +24,7 @@ export default async function ActivityPage() {
             <div className="mb-8">
                 <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-white">Activity</h1>
                 <p className="text-gray-600 dark:text-gray-300">
-                    Live updates when teammates work on projects, tasks, and resources.
+                    Live updates on your projects, tasks, and resources.
                 </p>
             </div>
 

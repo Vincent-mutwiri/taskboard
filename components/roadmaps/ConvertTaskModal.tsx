@@ -40,22 +40,10 @@ export function ConvertTaskModal({
     const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?._id ?? '');
     const [suggestion, setSuggestion] = useState<TaskSuggestion | null>(null);
     const [loadingSuggestion, setLoadingSuggestion] = useState(false);
-    const [members, setMembers] = useState<{ _id: string; name: string }[]>([]);
-    const [overrideAssigneeId, setOverrideAssigneeId] = useState('');
     const [overridePriority, setOverridePriority] = useState<ItemPriority | ''>('');
     const [overrideDueDate, setOverrideDueDate] = useState('');
     const [converting, setConverting] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
-    // Fetch team members so the user can override the suggested assignee
-    useEffect(() => {
-        fetch('/api/users')
-            .then(r => r.ok ? r.json() : null)
-            .then(data => {
-                if (data?.users) setMembers(data.users);
-            })
-            .catch(() => null);
-    }, []);
 
     // Preview of the description that will be created
     const descriptionPreview = [
@@ -105,7 +93,6 @@ export function ConvertTaskModal({
             };
 
             const overrides: Record<string, unknown> = {};
-            if (overrideAssigneeId) overrides.assigneeId = overrideAssigneeId;
             if (overridePriority) overrides.priority = overridePriority;
             if (overrideDueDate) overrides.dueDate = new Date(overrideDueDate).toISOString();
             if (Object.keys(overrides).length > 0) body.overrides = overrides;
@@ -205,24 +192,6 @@ export function ConvertTaskModal({
                         <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                             Override suggestions (optional)
                         </p>
-
-                        <div>
-                            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">Assignee</label>
-                            <select
-                                value={overrideAssigneeId}
-                                onChange={e => setOverrideAssigneeId(e.target.value)}
-                                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-                            >
-                                <option value="">
-                                    {suggestion?.assigneeName
-                                        ? `Use suggestion (${suggestion.assigneeName})`
-                                        : 'Unassigned'}
-                                </option>
-                                {members.map(m => (
-                                    <option key={m._id} value={m._id}>{m.name}</option>
-                                ))}
-                            </select>
-                        </div>
 
                         <div>
                             <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">Priority</label>

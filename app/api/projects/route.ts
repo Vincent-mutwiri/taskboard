@@ -16,7 +16,7 @@ const gamificationService = new GamificationService();
 /**
  * GET /api/projects
  * 
- * Retrieves a list of all projects with optional statistics and pagination.
+ * Retrieves the signed-in user's projects with optional statistics and pagination.
  * 
  * Query Parameters:
  * - includeStats: If 'true', includes task/bug counts for each project
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
         let projects;
 
         if (includeStats) {
-            const allProjects = await projectService.getAllProjectsWithStats();
+            const allProjects = await projectService.getAllProjectsWithStats(session.userId);
             const total = allProjects.length;
             projects = allProjects.slice(skip, skip + limit);
             const result = createPaginationResult(projects, page, limit, total);
@@ -57,8 +57,8 @@ export async function GET(request: NextRequest) {
                 projects: result.data,
             });
         } else {
-            projects = await projectRepository.findAll({ skip, limit });
-            const allProjects = await projectRepository.findAll();
+            projects = await projectRepository.findAllByOwner(session.userId, { skip, limit });
+            const allProjects = await projectRepository.findAllByOwner(session.userId);
             const total = allProjects.length;
             const result = createPaginationResult(projects, page, limit, total);
             return NextResponse.json({

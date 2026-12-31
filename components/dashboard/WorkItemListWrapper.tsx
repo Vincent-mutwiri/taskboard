@@ -7,13 +7,11 @@ interface WorkItemListWrapperProps {
     userId: string;
     /** When set (e.g. from email link ?itemId=), open this item after load */
     openItemId?: string;
-    /** Optional initial tab for dashboard list state. */
-    initialTab?: 'mine' | 'assigned' | 'team';
 }
 
-export async function WorkItemListWrapper({ userId, openItemId, initialTab }: WorkItemListWrapperProps) {
+export async function WorkItemListWrapper({ userId, openItemId }: WorkItemListWrapperProps) {
     const [projects, users] = await Promise.all([
-        new ProjectRepository().findAll(),
+        new ProjectRepository().findAllByOwner(userId),
         new UserRepository().findAllIncludingSuspended(),
     ]);
 
@@ -40,7 +38,6 @@ export async function WorkItemListWrapper({ userId, openItemId, initialTab }: Wo
             projectList={projectList}
             users={userMap}
             openItemId={openItemId}
-            initialTab={initialTab}
         />
     );
 }

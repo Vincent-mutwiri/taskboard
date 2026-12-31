@@ -21,19 +21,19 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
     const { projectId } = await params;
     const projectService = new ProjectService();
-    const project = await projectService.getProjectWithStats(projectId);
+    const project = await projectService.getProjectWithStats(projectId, session.userId);
 
     if (!project) {
         notFound();
     }
 
-    const subprojects = await projectService.getSubprojectsWithStats(projectId);
+    const subprojects = await projectService.getSubprojectsWithStats(projectId, session.userId);
     
     // Fetch parent project if this is a subproject
     let parentProject = null;
     if (project.parentProjectId) {
         try {
-            parentProject = await projectService.getProjectById(project.parentProjectId);
+            parentProject = await projectService.getProjectById(project.parentProjectId, session.userId);
         } catch (error) {
             console.error('Failed to fetch parent project:', error);
         }
@@ -80,9 +80,6 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                     <ProjectDeleteButton
                         projectId={project._id}
                         projectName={project.name}
-                        isSubproject={!!project.parentProjectId}
-                        parentProjectId={project.parentProjectId}
-                        parentProjectName={project.parentProjectName}
                     />
                 </div>
 

@@ -126,7 +126,7 @@ export async function getAssistantWorkspaceSnapshot(
     const dueStart = new Date(now);
     dueStart.setHours(0, 0, 0, 0);
 
-    const projectsWithStats: ProjectWithStats[] = await projectService.getAllProjectsWithStats();
+    const projectsWithStats: ProjectWithStats[] = await projectService.getAllProjectsWithStats(userId);
     const projects = projectsWithStats.slice(0, MAX_PROJECTS);
 
     const projectNameById = new Map<string, string>();
@@ -134,11 +134,11 @@ export async function getAssistantWorkspaceSnapshot(
         projectNameById.set(p._id, p.name);
     }
 
-    const assignedItems = await itemRepository.findByAssignee(userId, {
+    const assignedItems = await itemRepository.findByCreator(userId, {
         limit: MAX_ASSIGNED_ITEMS,
     });
 
-    const dueSoon = await itemRepository.findByAssignee(userId, {
+    const dueSoon = await itemRepository.findByCreator(userId, {
         dueAfter: dueStart,
         dueBefore: dueEnd,
         limit: MAX_DUE_ITEMS,

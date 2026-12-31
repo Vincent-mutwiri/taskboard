@@ -111,7 +111,8 @@ export class RoadmapGenerationService {
      */
     async regenerateWithFeedback(
         roadmapId: string,
-        userFeedback: string
+        userFeedback: string,
+        userId: string
     ): Promise<Roadmap> {
         const apiKey = getApiKey();
         if (!apiKey) throw new Error('GEMINI_NOT_CONFIGURED');
@@ -120,7 +121,7 @@ export class RoadmapGenerationService {
         if (!existing) throw new Error('Roadmap not found');
 
         const contextJson = await buildRoadmapGenerationContext(
-            existing.createdByUserId,
+            userId,
             existing.featureDescription
         );
 

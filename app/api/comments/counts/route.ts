@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { CommentRepository } from '@/lib/db/repositories/comment.repository';
+import { requireOwnedItem } from '@/lib/auth/ownership';
 import { formatErrorResponse, AuthenticationError } from '@/lib/utils/errors';
 
 const commentRepository = new CommentRepository();
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
         await Promise.all(
             itemIds.map(async (itemId) => {
                 try {
+                    await requireOwnedItem(itemId, session.userId);
                     const comments = await commentRepository.findByItem(itemId);
                     counts[itemId] = comments.length;
                 } catch {

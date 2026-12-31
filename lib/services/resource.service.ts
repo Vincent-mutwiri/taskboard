@@ -1,5 +1,6 @@
 import { ResourceRepository } from '../db/repositories/resource.repository';
 import { UploadService } from './upload.service';
+import { requireOwnedProject } from '../auth/ownership';
 import { ActivityService } from './activity.service';
 import { Resource, CreateResourceInput, ResourceKind } from '../types/resource.types';
 
@@ -19,6 +20,7 @@ export class ResourceService {
      */
     async createResource(input: CreateResourceInput, uploadedByUserId: string): Promise<Resource> {
         const projectIds = this.normalizeProjectIds(input.projectIds, input.projectId);
+        await Promise.all(projectIds.map(id => requireOwnedProject(id, uploadedByUserId)));
         let fileName = input.title || 'Resource link';
         let fileType = 'text/uri-list';
         let fileSize = 0;
@@ -49,11 +51,10 @@ export class ResourceService {
         });
 
         try {
-            const audienceUserIds = await this.activityService.audienceAllUserIds();
             await this.activityService.record({
                 type: 'resource_uploaded',
                 actorUserId: uploadedByUserId,
-                audienceUserIds,
+                audienceUserIds: [uploadedByUserId],
                 projectId: projectIds[0],
                 resourceId: resource._id,
                 title: `Resource added: ${resource.title}`,
@@ -73,10 +74,10 @@ export class ResourceService {
     }
 
     /**
-     * Get all resources
+     * Get all resources the user uploaded
      */
-    async getAllResources(): Promise<Resource[]> {
-        return await this.resourceRepository.findAll();
+    async getAllResources(userId: string): Promise<Resource[]> {
+        return await this.resourceRepository.findByUploader(userId);
     }
 
     /**

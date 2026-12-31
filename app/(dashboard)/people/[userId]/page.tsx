@@ -89,7 +89,7 @@ export default async function PersonDetailPage({
 
             <PersonStats person={person} />
             <PersonBadges badges={person.badges} />
-            <PersonItemsList userId={person.user._id} />
+            {session.userId === userId && <PersonItemsList userId={userId} />}
         </div>
     );
 }

@@ -353,7 +353,7 @@ export function TeamActivity({ currentUserId }: TeamActivityProps) {
                         group
                     </span>
                     <h3 className="text-[14.5px] font-semibold" style={{ color: 'var(--g-on-surface)' }}>
-                        Team activity
+                        Recent activity
                     </h3>
                     <span 
                         className="text-[11px] px-2 py-0.5 rounded-full"
