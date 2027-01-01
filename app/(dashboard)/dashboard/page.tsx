@@ -1,12 +1,12 @@
 import { getSession } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
+import { ProjectRepository } from '@/lib/db/repositories/project.repository';
+import { ItemRepository } from '@/lib/db/repositories/item.repository';
 import { DashboardStats } from '@/components/dashboard/DashboardStats';
 import { DashboardCalendar } from '@/components/dashboard/DashboardCalendar';
 import { WorkItemListWrapper } from '@/components/dashboard/WorkItemListWrapper';
-import { TeamActivity } from '@/components/dashboard/TeamActivity';
-import { StreakWidget } from '@/components/gamification/StreakWidget';
-import { PointsWidget } from '@/components/gamification/PointsWidget';
 import { DashboardActions } from '@/components/dashboard/DashboardActions';
+import { FirstStepBanner } from '@/components/dashboard/FirstStepBanner';
 
 export default async function DashboardPage({
     searchParams,
@@ -19,6 +19,11 @@ export default async function DashboardPage({
     if (!session.isAuthenticated) {
         redirect('/login');
     }
+
+    const [projects, items] = await Promise.all([
+        new ProjectRepository().findAllByOwner(session.userId),
+        new ItemRepository().findByCreator(session.userId),
+    ]);
 
     const currentDate = new Date().toLocaleDateString('en-US', {
         weekday: 'long',
@@ -41,19 +46,15 @@ export default async function DashboardPage({
                 <DashboardActions />
             </div>
 
-            <DashboardStats userId={session.userId} />
+            <FirstStepBanner hasProjects={projects.length > 0} hasItems={items.length > 0} />
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 sm:gap-4">
-                <StreakWidget />
-                <PointsWidget />
-            </div>
+            <DashboardStats userId={session.userId} />
 
             <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
                 <div className="min-w-0">
                     <WorkItemListWrapper userId={session.userId} openItemId={openItemId} />
                 </div>
-                <div className="grid min-w-0 grid-cols-1 content-start gap-3 sm:gap-4 lg:grid-cols-2 xl:grid-cols-1">
-                    <TeamActivity currentUserId={session.userId} />
+                <div className="grid min-w-0 grid-cols-1 content-start gap-3 sm:gap-4">
                     <DashboardCalendar />
                 </div>
             </div>

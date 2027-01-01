@@ -170,7 +170,7 @@ export function DashboardHeader({ session, platformName }: DashboardHeaderProps)
             </header>
 
             {/* ── Notification sub-bar ────────────────────────────────────── */}
-            {notif.total > 0 && (
+            {notif.activityUnread > 0 && (
                 <div
                     className="flex items-center gap-3 px-4 py-1.5 text-[12px] sm:px-6"
                     style={{
@@ -186,23 +186,11 @@ export function DashboardHeader({ session, platformName }: DashboardHeaderProps)
                         className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                         style={{ background: 'rgba(255,255,255,0.12)', color: '#ffffff' }}
                     >
-                        {notif.total > 99 ? '99+' : notif.total}
+                        {notif.activityUnread > 99 ? '99+' : notif.activityUnread}
                     </span>
-                    {notif.activityUnread > 0 && (
-                        <Link href="/activity" className="transition-colors hover:text-white">
-                            Activity <span className="text-white">{notif.activityUnread}</span>
-                        </Link>
-                    )}
-                    {notif.chatUnread > 0 && (
-                        <Link href="/chat" className="transition-colors hover:text-white">
-                            Messages <span className="text-white">{notif.chatUnread}</span>
-                        </Link>
-                    )}
-                    {notif.meetingsSoon > 0 && (
-                        <Link href="/meetings" className="transition-colors hover:text-white">
-                            Meetings <span className="text-white">{notif.meetingsSoon}</span>
-                        </Link>
-                    )}
+                    <Link href="/activity" className="transition-colors hover:text-white">
+                        Activity <span className="text-white">{notif.activityUnread}</span>
+                    </Link>
                 </div>
             )}
 
