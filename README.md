@@ -45,7 +45,7 @@ Set these in `.env.local`:
 All values in .env.example are needed to build, except the Google, ADMIN_EMAILS and GEMINI_API_KEY ones. Placeholders work for AWS and SMTP locally to build. Placeholders are enough for local login testing, but uploads and email will not work with them.
 
 Google sign-in has been removed. Google settings are not needed to sign up or log in.
-```bash
+
 
 ## Test
 
