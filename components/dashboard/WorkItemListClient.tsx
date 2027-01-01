@@ -383,7 +383,7 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                     <div className="py-12 px-4 text-center">
                         <p className="text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
                             {projectList.length === 0
-                                ? 'No lists yet. Create your first list to start adding tasks.'
+                                ? 'No projects yet. Create your first project to start adding tasks.'
                                 : debouncedQ || status || priority
                                     ? 'No work items found. Adjust your filters.'
                                     : 'No tasks yet. Tap + New task above to add your first task.'}
@@ -394,7 +394,7 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold"
                                 style={{ background: 'var(--g-accent)', color: 'var(--g-on-primary)' }}
                             >
-                                Create your first list
+                                Create your first project
                             </Link>
                         )}
                     </div>

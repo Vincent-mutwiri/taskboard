@@ -100,8 +100,8 @@ export function ProjectsListCached() {
                 <span className="material-symbols-outlined mx-auto text-[48px]" style={{ color: 'var(--g-outline)' }}>
                     folder_off
                 </span>
-                <h3 className="mt-2 text-base font-semibold" style={{ color: 'var(--g-on-surface)' }}>Create your first list</h3>
-                <p className="mt-1 text-sm" style={{ color: 'var(--g-on-surface-variant)' }}>Create a list to start adding and organizing your tasks.</p>
+                <h3 className="mt-2 text-base font-semibold" style={{ color: 'var(--g-on-surface)' }}>Create your first project</h3>
+                <p className="mt-1 text-sm" style={{ color: 'var(--g-on-surface-variant)' }}>Create a project to start adding and organizing your tasks.</p>
                 <div className="mt-6">
                     <Link
                         href="/projects/new"
@@ -112,7 +112,7 @@ export function ProjectsListCached() {
                         }}
                     >
                         <span className="material-symbols-outlined text-[18px]">add</span>
-                        Create your first list
+                        Create your first project
                     </Link>
                 </div>
             </div>

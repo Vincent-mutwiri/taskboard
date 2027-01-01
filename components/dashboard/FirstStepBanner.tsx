@@ -31,10 +31,10 @@ export function FirstStepBanner({ hasProjects, hasItems }: FirstStepBannerProps)
                         Step 1 of 2
                     </p>
                     <h2 className="text-lg font-semibold sm:text-xl" style={{ color: 'var(--g-on-surface)' }}>
-                        Create your first list
+                        Create your first project
                     </h2>
                     <p className="text-sm" style={{ color: 'var(--g-on-surface-variant)' }}>
-                        Start by creating a project list for your tasks. Once you have a list, you can add, edit, and check off tasks.
+                        Start by creating a project to organize your tasks. Once you have a project, you can add, edit, and check off tasks.
                     </p>
                 </div>
                 <Link
@@ -43,7 +43,7 @@ export function FirstStepBanner({ hasProjects, hasItems }: FirstStepBannerProps)
                     style={{ background: 'var(--g-accent)', color: 'var(--g-on-primary)' }}
                 >
                     <span className="material-symbols-outlined text-[18px]">add</span>
-                    Create your first list
+                    Create your first project
                 </Link>
             </section>
         );
@@ -69,7 +69,7 @@ export function FirstStepBanner({ hasProjects, hasItems }: FirstStepBannerProps)
                     Add your first task
                 </h2>
                 <p className="text-sm" style={{ color: 'var(--g-on-surface-variant)' }}>
-                    Your list is ready. Add a task to start tracking what you need to get done.
+                    Your project is ready. Add a task to start tracking what you need to get done.
                 </p>
             </div>
             <button
