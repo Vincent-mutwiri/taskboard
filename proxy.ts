@@ -20,7 +20,7 @@ export async function proxy(request: NextRequest) {
             secure: process.env.NODE_ENV === 'production',
             httpOnly: true,
             maxAge: 60 * 60 * 24 * 7,
-            sameSite: 'none',
+            sameSite: 'lax',
         },
     });
     const isAuthenticated = Boolean(session.isAuthenticated);

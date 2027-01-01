@@ -6,6 +6,7 @@ import { DEFAULT_ALLOWED_EMAILS } from './allowed-user.repository';
 
 interface UserDocument extends Omit<User, '_id'> {
     _id: ObjectId;
+    passwordHash?: string;
 }
 
 export class UserRepository extends BaseRepository<UserDocument> {
@@ -14,8 +15,9 @@ export class UserRepository extends BaseRepository<UserDocument> {
     }
 
     private documentToUser(doc: UserDocument): User {
+        const { passwordHash, ...safe} = doc;
         return {
-            ...doc,
+            ...safe,
             _id: doc._id.toString(),
             role: doc.role ?? 'member',
             invitedByUserId: doc.invitedByUserId?.toString(),
@@ -38,7 +40,8 @@ export class UserRepository extends BaseRepository<UserDocument> {
         const userDoc: Omit<UserDocument, '_id'> = {
             name: sanitizeString(input.name),
             email: sanitizedEmail,
-            googleId: input.googleId,
+            ...(input.googleId && { googleId: input.googleId }),
+            ...(input.passwordHash && { passwordHash: input.passwordHash }),
             avatarUrl: input.avatarUrl,
             role: input.role ?? 'member',
             invitedByUserId: input.invitedByUserId,
@@ -53,11 +56,9 @@ export class UserRepository extends BaseRepository<UserDocument> {
 
         const result = await collection.insertOne(userDoc as UserDocument);
 
-        return {
-            _id: result.insertedId.toString(),
-            ...userDoc,
-        };
-    }
+        return this.documentToUser({_id: result.insertedId, ...userDoc} as UserDocument);
+    };
+    
 
     /**
      * Find user by ID
@@ -83,6 +84,13 @@ export class UserRepository extends BaseRepository<UserDocument> {
         if (!userDoc) return null;
 
         return this.documentToUser(userDoc as UserDocument);
+    }
+
+    async findForLogin(email: string) {
+        const collection = await this.ensureCollection();
+        const doc = await collection.findOne({ email: email.trim().toLowerCase() } as Filter<UserDocument>) as UserDocument | null;
+        if (!doc) return null;
+        return { user: this.documentToUser(doc), passwordHash: doc.passwordHash };
     }
 
     /**
@@ -213,7 +221,7 @@ export class UserRepository extends BaseRepository<UserDocument> {
     async createIndexes(): Promise<void> {
         const collection = await this.ensureCollection();
         await collection.createIndex({ email: 1 }, { unique: true });
-        await collection.createIndex({ googleId: 1 }, { unique: true });
+        await collection.createIndex({ googleId: 1 }, { unique: true, sparse: true });
         await collection.createIndex({ suspended: 1 });
         await collection.createIndex({ role: 1 });
     }
@@ -259,3 +267,4 @@ export class UserRepository extends BaseRepository<UserDocument> {
         return docs.map(doc => this.documentToUser(doc as UserDocument));
     }
 }
+

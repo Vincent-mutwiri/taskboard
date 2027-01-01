@@ -12,7 +12,6 @@ A project and task management web app. It is the starting point for the Nairobi 
 
 ## Known issues: still to do for the warmup
 
-- Sign-in uses Google and only admits invited emails. The warmup needs open sign-up with an email and password.
 - Meetings, docs and team chat are still shared between everyone who signs in.
 - The extra features need trimming so a first-time user can find their way.
 - There is no live deployment or test account yet.
@@ -21,9 +20,10 @@ A project and task management web app. It is the starting point for the Nairobi 
 
 Next.js 16, React 19, TypeScript, Tailwind CSS 4 and MongoDB. File uploads use AWS S3, and email uses SMTP.
 
+
 ## Run it locally
 
-You need Node.js 20.9 or newer, pnpm, a MongoDB database and a Google OAuth client.
+You need Node.js 20.9 or newer, pnpm and a MongoDB database.
 
 ```bash
 pnpm install
@@ -31,7 +31,21 @@ cp .env.example .env.local   # then fill in the values
 pnpm dev
 ```
 
-Open http://localhost:3000. Put your own email in `ADMIN_EMAILS` so that you can sign in the first time.
+Open http://localhost:3000 and create an account with an email and password.
+
+### Settings
+
+Set these in `.env.local`:
+
+- `MONGODB_URI`: your database connection string
+- `SESSION_SECRET`: a long random string
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET`
+- `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL`
+
+All values in .env.example are needed to build, except the Google, ADMIN_EMAILS and GEMINI_API_KEY ones. Placeholders work for AWS and SMTP locally to build. Placeholders are enough for local login testing, but uploads and email will not work with them.
+
+Google sign-in has been removed. Google settings are not needed to sign up or log in.
+```bash
 
 ## Test
 

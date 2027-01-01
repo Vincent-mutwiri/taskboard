@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
-import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { LoginErrorMessage } from '@/components/auth/LoginErrorMessage';
 import { getPlatformSettings } from '@/lib/services/platform-settings.service';
 import Link from 'next/link';
+import {EmailAuthForm} from '@/components/auth/EmailAuthForm';
 
 export default async function LoginPage({
     searchParams,
@@ -32,7 +32,7 @@ export default async function LoginPage({
                     />
                     <span className="text-2xl font-bold text-gray-900 dark:text-white">{platformSettings.name}</span>
                 </div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Welcome back</h1>
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Welcome</h1>
                 <p className="text-gray-600 dark:text-gray-400">Sign in to your account to continue</p>
             </div>
 
@@ -40,7 +40,7 @@ export default async function LoginPage({
 
             {/* Login Button */}
             <div className="space-y-4">
-                <GoogleLoginButton />
+                <EmailAuthForm />
 
                 <div className="text-center text-sm text-gray-500 dark:text-gray-400">
                     By signing in, you agree to our Terms of Service and Privacy Policy

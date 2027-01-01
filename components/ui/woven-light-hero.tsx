@@ -85,7 +85,7 @@ export function WovenLightHero() {
           transition={{ duration, ease, delay: reduceMotion ? 0 : 0.18 }}
         >
           <a
-            href="/api/auth/google"
+            href="/login"
             className={`inline-flex items-center justify-center gap-3 rounded-full border-2 border-white/20 bg-white/10 px-8 py-3 font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 dark:border-slate-800/20 dark:bg-slate-800/5 dark:text-slate-800 dark:hover:bg-slate-800/10 ${inter.className}`}
             style={{
               // Layout only — colors come from className so they adapt to light/dark mode.
@@ -98,8 +98,7 @@ export function WovenLightHero() {
               textDecoration: 'none',
             }}
           >
-            <GoogleMark className="h-5 w-5 shrink-0" />
-            Sign in with Google
+            Sign in or create account
           </a>
         </motion.div>
       </div>
