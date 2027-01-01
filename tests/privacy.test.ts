@@ -416,6 +416,17 @@ test('user records never expose emails or calendar tokens', async () => {
     }
 });
 
+test('only admins can change the platform name and icon', async () => {
+    const before = (await alice.request('GET', '/api/platform-settings')).body.settings;
+    const { status } = await alice.request('PATCH', '/api/platform-settings', { name: 'Renamed by a member' });
+    assert.equal(status, 403);
+    assert.equal((await alice.request('GET', '/api/platform-settings')).body.settings.name, before.name);
+    assert.ok(!(await alice.request('GET', '/settings')).text.includes('Platform branding'));
+
+    assert.equal((await bob.request('PATCH', '/api/platform-settings', { name: before.name })).status, 200);
+    assert.ok((await bob.request('GET', '/settings')).text.includes('Platform branding'));
+});
+
 test('signed-out requests are refused', async () => {
     for (const path of ['/api/projects', '/api/items', '/api/resources', '/api/comments?itemId=x']) {
         assert.equal((await fetch(`${BASE_URL}${path}`)).status, 401, path);

@@ -141,10 +141,14 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
     useEffect(() => { void loadItems(); }, [loadItems]);
 
     useEffect(() => {
-        const handleItemsRefresh = () => void loadItems();
+        const handleItemsRefresh = () => {
+            void loadItems();
+            // The counts and first-step banner are rendered on the server.
+            router.refresh();
+        };
         window.addEventListener('items:refresh', handleItemsRefresh);
         return () => window.removeEventListener('items:refresh', handleItemsRefresh);
-    }, [loadItems]);
+    }, [loadItems, router]);
 
     // Open item from email link
     useEffect(() => {
@@ -200,10 +204,9 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
         if (selectedItem) {
             setItems(prev => prev.filter(i => i._id !== selectedItem._id));
             setSelectedItem(null);
-            router.push('/dashboard', { scroll: false });
             void loadItems();
         }
-    }, [selectedItem, router, loadItems]);
+    }, [selectedItem, loadItems]);
 
     const handleQuickStatusChange = async (itemId: string, newStatus: ItemStatus, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -358,6 +361,7 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                         onCreated={() => {
                             setQuickAddOpen(false);
                             void loadItems();
+                            router.refresh();
                         }}
                     />
                 </div>
