@@ -5,6 +5,7 @@ import { PlatformSettingsRepository } from '@/lib/db/repositories/platform-setti
 import { validateCsrfFromRequest } from '@/lib/utils/csrf-middleware';
 import {
     AuthenticationError,
+    AuthorizationError,
     ValidationError,
     formatErrorResponse,
 } from '@/lib/utils/errors';
@@ -32,6 +33,9 @@ export async function PATCH(request: NextRequest) {
         const session = await getSession();
         if (!session.isAuthenticated) {
             throw new AuthenticationError();
+        }
+        if (session.role !== 'admin') {
+            throw new AuthorizationError('Only admins can change the platform branding');
         }
 
         await validateCsrfFromRequest(request);

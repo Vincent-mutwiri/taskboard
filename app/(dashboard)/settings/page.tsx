@@ -13,7 +13,7 @@ const userRepository = new UserRepository();
 
 export const metadata = {
     title: 'Settings',
-    description: 'Profile, branding, and notification preferences',
+    description: 'Profile and notification preferences',
 };
 
 function OilPanel({
@@ -52,7 +52,8 @@ export default async function SettingsPage() {
     const user = await userRepository.findById(session.userId);
     if (!user) redirect('/login');
 
-    const platformSettings = await getPlatformSettings();
+    // The name and icon are shared by everyone, so only admins can change them.
+    const platformSettings = session.role === 'admin' ? await getPlatformSettings() : null;
 
     return (
         <div className="w-full">
@@ -64,7 +65,7 @@ export default async function SettingsPage() {
                     Settings
                 </h1>
                 <p className="text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
-                    Profile, branding, gamification, and notifications.
+                    {platformSettings ? 'Profile, branding, gamification, and notifications.' : 'Profile, gamification, and notifications.'}
                 </p>
             </div>
 
@@ -127,9 +128,11 @@ export default async function SettingsPage() {
                 </dl>
             </OilPanel>
 
-            <OilPanel title="Platform branding">
-                <PlatformBrandingSettings initialSettings={platformSettings} />
-            </OilPanel>
+            {platformSettings && (
+                <OilPanel title="Platform branding">
+                    <PlatformBrandingSettings initialSettings={platformSettings} />
+                </OilPanel>
+            )}
 
             <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <StreakWidget />
