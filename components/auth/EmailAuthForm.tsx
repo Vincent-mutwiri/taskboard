@@ -2,7 +2,7 @@
 
 import {useState, type FormEvent} from 'react';
 
-const inputClass = 'w-full rounded-lg border-gray-300 dark:border-gray-600 bg-transparent px-3 py-2 text-gray-900 dark:text-white' border:rounded-lg border border-gray-300;
+const inputClass = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-transparent px-3 py-2 text-gray-900 dark:text-white';
 
 export function EmailAuthForm(){
     const [isSignUp, setIsSignUp] = useState(false);
