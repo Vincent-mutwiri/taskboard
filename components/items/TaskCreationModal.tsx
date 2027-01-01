@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useToast } from '@/components/providers/ToastProvider';
 import { fetchWithCsrf } from '@/lib/utils/client-fetch';
 import { notifyGamificationChanged } from '@/lib/utils/gamification-client';
@@ -179,20 +180,38 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
                     }}
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="text-center">
-                        <p className="text-[15px] mb-4" style={{ color: 'var(--g-on-surface)' }}>
-                            Please create a project first before adding tasks.
+                    <div className="text-center space-y-3">
+                        <h3 className="text-[17px] font-semibold" style={{ color: 'var(--g-on-surface)' }}>
+                            Create your first list
+                        </h3>
+                        <p className="text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
+                            Create a project list first before adding tasks.
                         </p>
-                        <button
-                            onClick={handleClose}
-                            className="px-4 py-2.5 rounded-lg text-[14px] font-medium"
-                            style={{
-                                background: 'var(--g-accent)',
-                                color: 'var(--g-on-primary)',
-                            }}
-                        >
-                            Got it
-                        </button>
+                        <div className="flex items-center justify-center gap-3 pt-1">
+                            <button
+                                type="button"
+                                onClick={handleClose}
+                                className="px-4 py-2.5 rounded-lg text-[14px] font-medium"
+                                style={{
+                                    background: 'var(--oil-low)',
+                                    border: '1px solid var(--gb-1)',
+                                    color: 'var(--g-on-surface-variant)',
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <Link
+                                href="/projects/new"
+                                onClick={handleClose}
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-[14px] font-semibold"
+                                style={{
+                                    background: 'var(--g-accent)',
+                                    color: 'var(--g-on-primary)',
+                                }}
+                            >
+                                Create your first list
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -141,7 +141,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
 
     return (
         <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
             style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
             onClick={onClose}
         >
@@ -155,7 +155,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                 onClick={(e) => e.stopPropagation()}
             >
                 {editing ? (
-                    <div className="min-h-0 flex-1 overflow-y-auto p-6">
+                    <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                         <div className="mb-4 flex items-center justify-between">
                             <h2 className="text-lg font-semibold" style={{ color: 'var(--g-on-surface)' }}>Edit work item</h2>
                             <button
@@ -185,7 +185,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                     <>
                         {/* Header */}
                         <div 
-                            className="flex shrink-0 items-center justify-between px-6 py-4"
+                            className="flex shrink-0 items-center justify-between px-4 py-3 sm:px-6 sm:py-4"
                             style={{ borderBottom: '1px solid var(--oil-highest)' }}
                         >
                             <div className="flex items-center gap-3">
@@ -273,7 +273,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                         </div>
 
                         {/* Content */}
-                        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
+                        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
                             {/* Title & Project */}
                             <div>
                                 <h2 className="mb-2 text-2xl font-semibold" style={{ color: 'var(--g-on-surface)' }}>
@@ -403,7 +403,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
 
                         {/* Footer */}
                         <div 
-                            className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-6 py-4"
+                            className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6 sm:py-4"
                             style={{ 
                                 borderTop: '1px solid var(--oil-highest)',
                                 background: 'var(--oil-low)',
@@ -413,7 +413,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                                 type="button"
                                 onClick={() => setShowDeleteConfirm(true)}
                                 disabled={isDeleting}
-                                className="rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
+                                className="min-h-[40px] rounded-md px-3.5 py-2 text-sm font-medium touch-manipulation transition-colors disabled:opacity-50 sm:px-4"
                                 style={{ 
                                     color: 'var(--g-error)',
                                     background: 'rgba(226,87,76,0.1)',
@@ -423,11 +423,11 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                                 Delete
                             </button>
 
-                            <div className="flex gap-3">
+                            <div className="flex flex-wrap gap-2 sm:gap-3">
                                 <button
                                     type="button"
                                     onClick={onClose}
-                                    className="rounded-md px-4 py-2 text-sm font-medium transition-colors"
+                                    className="min-h-[40px] rounded-md px-3.5 py-2 text-sm font-medium touch-manipulation transition-colors sm:px-4"
                                     style={{ 
                                         color: 'var(--g-on-surface-variant)',
                                         background: 'var(--oil-mid)',
@@ -439,7 +439,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                                 <button
                                     type="button"
                                     onClick={() => setShowMoveModal(true)}
-                                    className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors"
+                                    className="inline-flex min-h-[40px] items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium touch-manipulation transition-colors sm:px-4"
                                     style={{ 
                                         color: 'var(--g-on-surface)',
                                         background: 'var(--oil-mid)',
@@ -452,7 +452,7 @@ export function ItemDetailModal({ item, projectName, currentUserId, projects = {
                                 <button
                                     type="button"
                                     onClick={() => setEditing(true)}
-                                    className="rounded-md px-4 py-2 text-sm font-medium transition-colors"
+                                    className="min-h-[40px] rounded-md px-3.5 py-2 text-sm font-medium touch-manipulation transition-colors sm:px-4"
                                     style={{ 
                                         background: 'var(--g-accent)',
                                         color: 'var(--g-on-primary)',

@@ -283,10 +283,10 @@ export function ItemCard({
                     <button
                         onClick={e => { e.stopPropagation(); onItemClick?.(item); }}
                         title="View comments"
-                        className="rounded p-1 transition-colors flex items-center gap-0.5"
+                        className="rounded p-1.5 touch-manipulation transition-colors flex items-center gap-0.5"
                         style={{ color: 'var(--g-outline)' }}
                     >
-                        <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
+                        <span className="material-symbols-outlined text-[15px]">chat_bubble</span>
                         {commentCount > 0 && (
                             <span className="text-[10px] font-medium">{commentCount}</span>
                         )}
@@ -296,10 +296,10 @@ export function ItemCard({
                     <button
                         onClick={e => { e.stopPropagation(); setShowMoveModal(true); }}
                         title="Move"
-                        className="rounded p-1 transition-colors"
+                        className="rounded p-1.5 touch-manipulation transition-colors"
                         style={{ color: 'var(--g-outline)' }}
                     >
-                        <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
+                        <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
                     </button>
 
                     {/* Edit */}
@@ -307,10 +307,10 @@ export function ItemCard({
                         <button
                             onClick={e => { e.stopPropagation(); onEdit(); }}
                             title="Edit"
-                            className="rounded p-1 transition-colors"
+                            className="rounded p-1.5 touch-manipulation transition-colors"
                             style={{ color: 'var(--g-outline)' }}
                         >
-                            <span className="material-symbols-outlined text-[14px]">edit</span>
+                            <span className="material-symbols-outlined text-[15px]">edit</span>
                         </button>
                     )}
 
@@ -319,9 +319,9 @@ export function ItemCard({
                         <button
                             onClick={e => { e.stopPropagation(); onDelete(); }}
                             title="Delete"
-                            className="rounded p-1 text-red-500 hover:bg-red-500/10 transition-colors"
+                            className="rounded p-1.5 touch-manipulation text-red-500 hover:bg-red-500/10 transition-colors"
                         >
-                            <span className="material-symbols-outlined text-[14px]">delete</span>
+                            <span className="material-symbols-outlined text-[15px]">delete</span>
                         </button>
                     )}
                 </div>

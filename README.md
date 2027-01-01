@@ -1,20 +1,19 @@
 # Taskboard
 
-A project and task management web app. It is the starting point for the Nairobi Team's ATF AI Challenge warmup, a to-do list app with user accounts.
+A simple, focused to-do list and project task manager web app built for the Nairobi Team's ATF AI Challenge warmup, with private user accounts.
 
 ## What works today
 
-- Projects with tasks and bugs: add, edit, set a status or priority, mark as done, delete
-- Private projects and tasks: each user sees and changes only their own
-- Open task counts, a dashboard and an activity feed
-- Docs, roadmaps, meetings, team chat and an optional AI assistant
-- Layouts for phone and desktop
+- **Focused navigation** on desktop and phone: Dashboard, Projects, and Settings (extra workspace features are hidden from the menus)
+- **Guided first-time setup**: new users with no lists or tasks see a clear first step to create their first list and add their first task
+- **Projects (lists) with tasks and bugs**: add, edit, set a status or priority, mark as done, and delete on both desktop and phone-sized screens
+- **Private projects and tasks**: each user sees and changes only their own
+- **Dashboard overview**: open task counts, a searchable/filterable task list, quick task creation, and a calendar
 
 ## Known issues: still to do for the warmup
 
-- Meetings, docs and team chat are still shared between everyone who signs in.
-- The extra features need trimming so a first-time user can find their way.
 - There is no live deployment or test account yet.
+- Extra routes (such as meetings, docs, roadmaps, and team chat) remain in the codebase hidden from navigation and are not part of the warmup flow.
 
 ## Stack
 

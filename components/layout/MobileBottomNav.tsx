@@ -14,12 +14,22 @@ export function MobileBottomNav({ userId }: { userId: string }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projects, setProjects] = useState<TaskCreationProject[]>([]);
 
-    useEffect(() => {
+    const fetchProjects = () => {
         fetch('/api/projects')
             .then(res => (res.ok ? res.json() : null))
             .then(data => setProjects(data?.projects || []))
             .catch(() => undefined);
+    };
+
+    useEffect(() => {
+        fetchProjects();
     }, []);
+
+    useEffect(() => {
+        if (isModalOpen) {
+            fetchProjects();
+        }
+    }, [isModalOpen]);
 
     useEffect(() => {
         const open = () => setIsModalOpen(true);
@@ -30,8 +40,7 @@ export function MobileBottomNav({ userId }: { userId: string }) {
     const tabs = [
         { href: '/dashboard', icon: 'space_dashboard', label: 'Dashboard' },
         { href: '/projects', icon: 'terminal', label: 'Projects' },
-        { href: '/chat', icon: 'forum', label: 'Chat' },
-        { href: '/leaderboard', icon: 'military_tech', label: 'Leaderboard' },
+        { href: '/settings', icon: 'settings', label: 'Settings' },
     ];
 
     const isActive = (href: string) => {
@@ -116,6 +125,7 @@ export function MobileBottomNav({ userId }: { userId: string }) {
                 onCreated={() => {
                     // Refresh work items if on dashboard
                     if (pathname === '/dashboard') {
+                        window.dispatchEvent(new CustomEvent('items:refresh'));
                         window.dispatchEvent(new CustomEvent('worklist:refresh'));
                     }
                 }}

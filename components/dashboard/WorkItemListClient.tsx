@@ -5,6 +5,7 @@ import { ItemDetailModal } from '@/components/items/ItemDetailModal';
 import { DashboardQuickTask, type DashboardQuickTaskProject } from '@/components/dashboard/DashboardQuickTask';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Clock, Circle, CheckCircle2 } from 'lucide-react';
 import { getCsrfToken } from '@/lib/utils/client-fetch';
@@ -375,9 +376,24 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                         />
                     </div>
                 ) : items.length === 0 ? (
-                    <p className="py-12 text-center text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
-                        No work items found. {debouncedQ || status || priority ? 'Adjust your filters.' : 'Create your first task above.'}
-                    </p>
+                    <div className="py-12 px-4 text-center">
+                        <p className="text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
+                            {projectList.length === 0
+                                ? 'No lists yet. Create your first list to start adding tasks.'
+                                : debouncedQ || status || priority
+                                    ? 'No work items found. Adjust your filters.'
+                                    : 'No tasks yet. Tap + New task above to add your first task.'}
+                        </p>
+                        {projectList.length === 0 && (
+                            <Link
+                                href="/projects/new"
+                                className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold"
+                                style={{ background: 'var(--g-accent)', color: 'var(--g-on-primary)' }}
+                            >
+                                Create your first list
+                            </Link>
+                        )}
+                    </div>
                 ) : (
                     <>
                         {items.map((item, index) => {
@@ -405,22 +421,25 @@ export function WorkItemListClient({ userId, projects, projectList, users, openI
                                         borderLeft: '2.5px solid transparent',
                                     }}
                                 >
-                                    {/* Checkbox - mark as done */}
+                                    {/* Checkbox - toggle done / todo */}
                                     <button
+                                        type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            if (item.status !== 'done' && !isUpdating) {
-                                                void handleQuickStatusChange(item._id, 'done', e);
+                                            if (!isUpdating) {
+                                                const nextStatus: ItemStatus = item.status === 'done' ? 'todo' : 'done';
+                                                void handleQuickStatusChange(item._id, nextStatus, e);
                                             }
                                         }}
                                         disabled={isUpdating}
-                                        className={`w-4 h-4 rounded-[5px] flex-shrink-0 mt-0.5 transition-all flex items-center justify-center ${
+                                        className={`w-6 h-6 sm:w-5 sm:h-5 rounded-[6px] flex-shrink-0 mt-0.5 touch-manipulation transition-all flex items-center justify-center ${
                                             item.status === 'done'
                                                 ? 'bg-green-500 border-green-500'
                                                 : 'hover:bg-green-50 dark:hover:bg-green-950 hover:border-green-400'
                                         } ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
                                         style={{ border: item.status === 'done' ? '1.5px solid' : '1.5px solid var(--oil-highest)' }}
-                                        title={item.status === 'done' ? 'Completed' : 'Mark as done'}
+                                        aria-label={item.status === 'done' ? 'Mark as to do' : 'Mark as done'}
+                                        title={item.status === 'done' ? 'Mark as to do' : 'Mark as done'}
                                     >
                                         {isUpdating ? (
                                             <svg className="animate-spin h-3 w-3" fill="currentColor" viewBox="0 0 24 24">

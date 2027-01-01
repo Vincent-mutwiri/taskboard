@@ -57,7 +57,7 @@ export function NotificationNavBar() {
         };
     }, [refresh]);
 
-    if (summary.total <= 0) {
+    if (summary.activityUnread <= 0) {
         return null;
     }
 
@@ -72,47 +72,21 @@ export function NotificationNavBar() {
                     <Bell className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
                     Updates
                     <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white sm:text-[11px]">
-                        {summary.total > 99 ? '99+' : summary.total}
+                        {summary.activityUnread > 99 ? '99+' : summary.activityUnread}
                     </span>
                 </span>
 
                 <span className="hidden h-4 w-px bg-blue-200 dark:bg-blue-800 sm:block" aria-hidden />
 
-                {summary.activityUnread > 0 && (
-                    <Link
-                        href="/activity"
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-800 transition-colors hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-900/40"
-                    >
-                        <span className="text-blue-600 dark:text-blue-400">Activity</span>
-                        <span className="tabular-nums text-blue-900 dark:text-blue-100">
-                            {summary.activityUnread > 99 ? '99+' : summary.activityUnread}
-                        </span>
-                    </Link>
-                )}
-
-                {summary.chatUnread > 0 && (
-                    <Link
-                        href="/chat"
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-800 transition-colors hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-900/40"
-                    >
-                        <span className="text-blue-600 dark:text-blue-400">Messages</span>
-                        <span className="tabular-nums text-blue-900 dark:text-blue-100">
-                            {summary.chatUnread > 99 ? '99+' : summary.chatUnread}
-                        </span>
-                    </Link>
-                )}
-
-                {summary.meetingsSoon > 0 && (
-                    <Link
-                        href="/meetings"
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-800 transition-colors hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-900/40"
-                    >
-                        <span className="text-blue-600 dark:text-blue-400">Meetings (48h)</span>
-                        <span className="tabular-nums text-blue-900 dark:text-blue-100">
-                            {summary.meetingsSoon > 99 ? '99+' : summary.meetingsSoon}
-                        </span>
-                    </Link>
-                )}
+                <Link
+                    href="/activity"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-800 transition-colors hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-900/40"
+                >
+                    <span className="text-blue-600 dark:text-blue-400">Activity</span>
+                    <span className="tabular-nums text-blue-900 dark:text-blue-100">
+                        {summary.activityUnread > 99 ? '99+' : summary.activityUnread}
+                    </span>
+                </Link>
             </div>
         </div>
     );
