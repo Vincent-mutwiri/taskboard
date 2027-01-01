@@ -18,9 +18,9 @@ interface EnvironmentConfig {
     SESSION_SECRET: string;
 
     // Google OAuth
-    GOOGLE_CLIENT_ID: string;
-    GOOGLE_CLIENT_SECRET: string;
-    GOOGLE_REDIRECT_URI: string;
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
+    GOOGLE_REDIRECT_URI?: string;
 
     // AWS S3
     AWS_ACCESS_KEY_ID: string;
@@ -49,9 +49,9 @@ const REQUIRED_ENV_VARS: Array<keyof EnvironmentConfig> = [
     'SESSION_SECRET',
 
     // Google OAuth
-    'GOOGLE_CLIENT_ID',
-    'GOOGLE_CLIENT_SECRET',
-    'GOOGLE_REDIRECT_URI',
+    //'GOOGLE_CLIENT_ID',
+    //'GOOGLE_CLIENT_SECRET',
+    //'GOOGLE_REDIRECT_URI',
 
     // AWS S3
     'AWS_ACCESS_KEY_ID',
@@ -181,9 +181,9 @@ export function getEnvironmentConfig(): EnvironmentConfig {
         MONGODB_URI: process.env.MONGODB_URI!,
         MONGODB_DB: process.env.MONGODB_DB!,
         SESSION_SECRET: process.env.SESSION_SECRET!,
-        GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID!,
-        GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET!,
-        GOOGLE_REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI!,
+        GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+        GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+        GOOGLE_REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI,
         AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID!,
         AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY!,
         AWS_REGION: process.env.AWS_REGION!,
