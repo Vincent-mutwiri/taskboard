@@ -1,11 +1,7 @@
 import { getSession } from '@/lib/auth/session';
 import { UserRepository } from '@/lib/db/repositories/user.repository';
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import NotificationPreferences from '@/components/settings/NotificationPreferences';
-import { BadgeGrid } from '@/components/gamification/BadgeGrid';
-import { StreakWidget } from '@/components/gamification/StreakWidget';
-import { PointsWidget } from '@/components/gamification/PointsWidget';
 import PlatformBrandingSettings from '@/components/settings/PlatformBrandingSettings';
 import { getPlatformSettings } from '@/lib/services/platform-settings.service';
 
@@ -65,7 +61,7 @@ export default async function SettingsPage() {
                     Settings
                 </h1>
                 <p className="text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
-                    {platformSettings ? 'Profile, branding, gamification, and notifications.' : 'Profile, gamification, and notifications.'}
+                    {platformSettings ? 'Profile, branding, and notifications.' : 'Profile and notifications.'}
                 </p>
             </div>
 
@@ -133,27 +129,6 @@ export default async function SettingsPage() {
                     <PlatformBrandingSettings initialSettings={platformSettings} />
                 </OilPanel>
             )}
-
-            <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <StreakWidget />
-                <PointsWidget />
-            </div>
-
-            <OilPanel
-                title="Badges"
-                action={
-                    <Link
-                        href="/leaderboard"
-                        className="inline-flex items-center gap-1 text-sm font-medium"
-                        style={{ color: 'var(--g-accent)' }}
-                    >
-                        Leaderboard
-                        <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                    </Link>
-                }
-            >
-                <BadgeGrid />
-            </OilPanel>
 
             <OilPanel title="Notifications">
                 <NotificationPreferences

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { TaskCreationModal, type TaskCreationProject } from '@/components/items/TaskCreationModal';
 
@@ -11,6 +11,7 @@ export const NEW_TASK_EVENT = 'task:new';
 
 export function MobileBottomNav({ userId }: { userId: string }) {
     const pathname = usePathname();
+    const router = useRouter();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projects, setProjects] = useState<TaskCreationProject[]>([]);
 
@@ -123,11 +124,12 @@ export function MobileBottomNav({ userId }: { userId: string }) {
                 userId={userId}
                 projects={projects}
                 onCreated={() => {
-                    // Refresh work items if on dashboard
+                    // Refresh work items and server components (counts, onboarding banner)
                     if (pathname === '/dashboard') {
                         window.dispatchEvent(new CustomEvent('items:refresh'));
                         window.dispatchEvent(new CustomEvent('worklist:refresh'));
                     }
+                    router.refresh();
                 }}
             />
         </>

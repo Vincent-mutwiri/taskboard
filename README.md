@@ -5,15 +5,15 @@ A simple, focused to-do list and project task manager web app built for the Nair
 ## What works today
 
 - **Focused navigation** on desktop and phone: Dashboard, Projects, and Settings (extra workspace features are hidden from the menus)
-- **Guided first-time setup**: new users with no lists or tasks see a clear first step to create their first list and add their first task
-- **Projects (lists) with tasks and bugs**: add, edit, set a status or priority, mark as done, and delete on both desktop and phone-sized screens
+- **Guided first-time setup**: new users with no projects or tasks see a clear first step to create their first project and add their first task
+- **Projects with tasks and bugs**: add, edit, set a status or priority, mark as done, and delete on both desktop and phone-sized screens
 - **Private projects and tasks**: each user sees and changes only their own
 - **Dashboard overview**: open task counts, a searchable/filterable task list, quick task creation, and a calendar
 
 ## Known issues: still to do for the warmup
 
+- Meetings, docs and team chat are still shared between everyone who signs in. They are hidden from the menus, but anyone signed in can open them by address.
 - There is no live deployment or test account yet.
-- Extra routes (such as meetings, docs, roadmaps, and team chat) remain in the codebase hidden from navigation and are not part of the warmup flow.
 
 ## Stack
 

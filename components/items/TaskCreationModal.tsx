@@ -182,10 +182,10 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
                 >
                     <div className="text-center space-y-3">
                         <h3 className="text-[17px] font-semibold" style={{ color: 'var(--g-on-surface)' }}>
-                            Create your first list
+                            Create your first project
                         </h3>
                         <p className="text-[14px]" style={{ color: 'var(--g-on-surface-variant)' }}>
-                            Create a project list first before adding tasks.
+                            Create a project first before adding tasks.
                         </p>
                         <div className="flex items-center justify-center gap-3 pt-1">
                             <button
@@ -209,7 +209,7 @@ export function TaskCreationModal({ isOpen, onClose, userId, projects, onCreated
                                     color: 'var(--g-on-primary)',
                                 }}
                             >
-                                Create your first list
+                                Create your first project
                             </Link>
                         </div>
                     </div>
